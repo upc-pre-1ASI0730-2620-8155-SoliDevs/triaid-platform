@@ -1,4 +1,4 @@
-using TriAidPlatform.API.Devices.Domain.Model.Commands;
+﻿using TriAidPlatform.API.Devices.Domain.Model.Commands;
 using TriAidPlatform.API.Devices.Domain.Model.ValueObjects;
 
 namespace TriAidPlatform.API.Devices.Domain.Model.Aggregates;
