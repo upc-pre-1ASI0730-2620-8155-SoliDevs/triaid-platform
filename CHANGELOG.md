@@ -37,6 +37,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+---
+
+## [1.15.0] - 2026-11-28
+
+### Added
+- Project `README.md` (overview, DDD architecture, bounded contexts and endpoints, technologies, setup, structure) and `LICENSE.md` (MIT).
+
 ## [1.14.0] - 2026-11-28
 
 ### Added
