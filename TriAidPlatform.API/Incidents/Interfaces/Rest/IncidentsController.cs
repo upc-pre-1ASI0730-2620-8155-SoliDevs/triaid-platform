@@ -22,9 +22,9 @@ public class IncidentsController(
     IIncidentQueryService incidentQueryService,
     Shared.Infrastructure.Localization.IApiMessages messages) : ControllerBase
 {
+    [EndpointSummary("Get all incidents")]
+    [EndpointDescription("Lists the incidents of the institution, optionally filtered by state")]
     [HttpGet]
-    [EndpointSummary("Get All Incidents")]
-    [EndpointDescription("Retrieves all registered incidents in the system.")]
     [ProducesResponseType(typeof(IEnumerable<IncidentResource>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ListAllIncidents(CancellationToken cancellationToken)
     {
@@ -34,9 +34,9 @@ public class IncidentsController(
         return Ok(resources);
     }
 
+    [EndpointSummary("Get an incident by its id")]
+    [EndpointDescription("Returns one clinical incident")]
     [HttpGet("{id:int}")]
-    [EndpointSummary("Get Incident by Id")]
-    [EndpointDescription("Retrieves a specific incident by its unique identifier.")]
     [ProducesResponseType(typeof(IncidentResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetIncidentById([FromRoute] int id, CancellationToken cancellationToken)
@@ -50,9 +50,10 @@ public class IncidentsController(
         );
     }
 
+    /// <param name="resource">Incident to record: episode, metric, measured value and safe range.</param>
+    [EndpointSummary("Create incident")]
+    [EndpointDescription("Records an out-of-range vital sign or triage condition")]
     [HttpPost]
-    [EndpointSummary("Create Incident")]
-    [EndpointDescription("Creates a new clinical incident from triage vital signs or priority classification.")]
     [ProducesResponseType(typeof(IncidentResource), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreateIncident([FromBody] CreateIncidentResource resource, CancellationToken cancellationToken)
@@ -70,9 +71,10 @@ public class IncidentsController(
             messages);
     }
 
+    /// <param name="resource">Incident update: state and notes.</param>
+    [EndpointSummary("Update incident")]
+    [EndpointDescription("Acknowledges, escalates or closes an incident")]
     [HttpPut("{id:int}")]
-    [EndpointSummary("Update Incident")]
-    [EndpointDescription("Updates an incident status (acknowledge/resolve or escalate to a critical care area).")]
     [ProducesResponseType(typeof(IncidentResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

@@ -40,6 +40,9 @@ public class ClassificationsController(
     /// <param name="resource">Vital signs captured for the episode.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The created classification with the suggested level.</returns>
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status201Created)]
+    [EndpointSummary("Suggest classification")]
+    [EndpointDescription("Computes the NT-158 level from the vital signs")]
     [HttpPost("episode/{episodeId}")]
     public async Task<ActionResult<ClassificationResource>> Suggest(string episodeId,
         [FromBody] SuggestClassificationResource resource, CancellationToken cancellationToken)
@@ -56,6 +59,9 @@ public class ClassificationsController(
     /// <param name="classificationId">Identifier of the classification.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The confirmed classification.</returns>
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status201Created)]
+    [EndpointSummary("Confirm classification")]
+    [EndpointDescription("Confirms the suggested level")]
     [HttpPost("{classificationId:int}/confirm")]
     public async Task<ActionResult<ClassificationResource>> Confirm(int classificationId,
         CancellationToken cancellationToken)
@@ -71,6 +77,10 @@ public class ClassificationsController(
     /// <param name="resource">New level and justification.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The modified classification.</returns>
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [EndpointSummary("Modify classification")]
+    [EndpointDescription("Overrides the level with a justification")]
     [HttpPost("{classificationId:int}/modify")]
     public async Task<ActionResult<ClassificationResource>> Modify(int classificationId,
         [FromBody] ModifyClassificationResource resource, CancellationToken cancellationToken)
@@ -90,6 +100,10 @@ public class ClassificationsController(
     /// <param name="episodeId">Identifier of the episode.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The classification, or 404 when the episode is not classified.</returns>
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Get classification by episode id")]
+    [EndpointDescription("Returns the classification of an episode")]
     [HttpGet("episode/{episodeId}")]
     public async Task<ActionResult<ClassificationResource>> GetByEpisode(string episodeId,
         CancellationToken cancellationToken)
@@ -111,6 +125,9 @@ public class ClassificationsController(
      * <response code="200">Classification found</response>
      * <response code="404">Episode is not classified yet</response>
      */
+    [ProducesResponseType(typeof(IEnumerable<ClassificationResource>), StatusCodes.Status200OK)]
+    [EndpointSummary("Get all classifications")]
+    [EndpointDescription("Lists classifications, optionally filtered by episode")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ClassificationResource>>> GetByEpisodeQuery(
         [FromQuery(Name = "episodeId")] string? episodeId, CancellationToken cancellationToken)
@@ -138,6 +155,10 @@ public class ClassificationsController(
      * <response code="200">Classification created.</response>
      * <response code="409">Episode already classified.</response>
      */
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [EndpointSummary("Create classification")]
+    [EndpointDescription("Creates a classification record directly")]
     [HttpPost]
     public async Task<ActionResult<ClassificationResource>> CreateRecord(
         [FromBody] SaveClassificationResource resource, CancellationToken cancellationToken)
@@ -172,6 +193,10 @@ public class ClassificationsController(
      * <response code="200">Classification updated.</response>
      * <response code="404">Classification not found.</response>
      */
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Update classification")]
+    [EndpointDescription("Updates a classification record")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<ClassificationResource>> UpdateRecord(int id,
         [FromBody] SaveClassificationResource resource, CancellationToken cancellationToken)

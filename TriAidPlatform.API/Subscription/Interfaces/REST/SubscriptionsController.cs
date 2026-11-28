@@ -32,6 +32,9 @@ public class SubscriptionsController(
     ///     can filter by institution client-side (ADR-010).
     /// </summary>
     /// <response code="200">Subscriptions (may be empty).</response>
+    [ProducesResponseType(typeof(IEnumerable<SubscriptionEntity>), StatusCodes.Status200OK)]
+    [EndpointSummary("Get all subscriptions")]
+    [EndpointDescription("Lists subscriptions; callers only see their institution")]
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
@@ -48,6 +51,11 @@ public class SubscriptionsController(
     /// </summary>
     /// <response code="200">SubscriptionEntity registered.</response>
     /// <response code="400">Missing institution.</response>
+    /// <param name="body">Subscription to create or replace: institution, plan, billing cycle and status.</param>
+    [ProducesResponseType(typeof(SubscriptionEntity), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [EndpointSummary("Create subscription")]
+    [EndpointDescription("Creates or replaces the subscription of an institution")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SaveSubscriptionResource body, CancellationToken cancellationToken)
     {
@@ -86,6 +94,11 @@ public class SubscriptionsController(
     /// </summary>
     /// <response code="200">SubscriptionEntity updated.</response>
     /// <response code="404">SubscriptionEntity not found in the tenant.</response>
+    /// <param name="body">Subscription to update: plan, billing cycle and status.</param>
+    [ProducesResponseType(typeof(SubscriptionEntity), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Update subscription")]
+    [EndpointDescription("Updates the plan, billing cycle or status")]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(string id, [FromBody] SubscriptionEntity body, CancellationToken cancellationToken)
     {
@@ -112,6 +125,11 @@ public class SubscriptionsController(
     /// </summary>
     /// <response code="200">Charge outcome with the updated subscription.</response>
     /// <response code="404">SubscriptionEntity not found in the tenant.</response>
+    /// <param name="body">Renewal request: new expiry date and payment reference.</param>
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Renew subscription")]
+    [EndpointDescription("Renews a subscription and sets the new expiry")]
     [HttpPost("{id}/renew")]
     public async Task<IActionResult> Renew(string id, [FromBody] RenewResource body, CancellationToken cancellationToken)
     {
@@ -133,6 +151,10 @@ public class SubscriptionsController(
     /// </summary>
     /// <response code="200">Charge outcome with the updated subscription.</response>
     /// <response code="404">SubscriptionEntity not found in the tenant.</response>
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Toggle auto-charge")]
+    [EndpointDescription("Toggles automatic monthly charging")]
     [HttpPost("{id}/auto-charge")]
     public async Task<IActionResult> AutoCharge(string id, CancellationToken cancellationToken)
     {

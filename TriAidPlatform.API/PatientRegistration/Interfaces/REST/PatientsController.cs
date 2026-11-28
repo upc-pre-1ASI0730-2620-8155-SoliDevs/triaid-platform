@@ -27,6 +27,9 @@ public class PatientsController(
     IApiMessages messages) : ControllerBase
 {
     /// <summary>Lists every registered patient.</summary>
+    [ProducesResponseType(typeof(IEnumerable<PatientResource>), StatusCodes.Status200OK)]
+    [EndpointSummary("Get all patients")]
+    [EndpointDescription("Lists the patients of the institution")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<PatientResource>>> GetAllAsync(CancellationToken cancellationToken)
     {
@@ -37,6 +40,10 @@ public class PatientsController(
     }
 
     /// <summary>Gets a single patient by its identifier.</summary>
+    [ProducesResponseType(typeof(PatientResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Get a patient by its id")]
+    [EndpointDescription("Returns one patient")]
     [HttpGet("{patientId:int}")]
     public async Task<ActionResult<PatientResource>> GetById(int patientId, CancellationToken cancellationToken)
     {
@@ -47,6 +54,10 @@ public class PatientsController(
     }
 
     /// <summary>Searches a patient by DNI to autocomplete the admission form (US06).</summary>
+    [ProducesResponseType(typeof(PatientResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Get a patient by DNI")]
+    [EndpointDescription("Searches a patient by identity document for the admission form")]
     [HttpGet("dni/{dni}")]
     public async Task<ActionResult<PatientResource>> GetByDniAsync(string dni, CancellationToken cancellationToken)
     {
@@ -57,6 +68,11 @@ public class PatientsController(
     }
 
     /// <summary>Registers a patient with identity document (US06, US08).</summary>
+    /// <param name="resource">Patient to register: identity document, names, birth date, sex and contact data.</param>
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [EndpointSummary("Create patient")]
+    [EndpointDescription("Registers a patient with identity document")]
     [HttpPost]
     public async Task<ActionResult> CreateAsync(
         [FromBody] CreatePatientResource resource, CancellationToken cancellationToken)
@@ -75,6 +91,11 @@ public class PatientsController(
     }
 
     /// <summary>Creates an emergency temporary profile for a patient without document (US07).</summary>
+    /// <param name="resource">Temporary profile: estimated age, sex and the reason of arrival.</param>
+    [ProducesResponseType(typeof(PatientResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [EndpointSummary("Create temporary profile")]
+    [EndpointDescription("Creates an emergency profile for a patient without document")]
     [HttpPost("temporary")]
     public async Task<ActionResult<PatientResource>> CreateTemporaryProfileAsync(
         [FromBody] CreateTemporaryProfileResource resource, CancellationToken cancellationToken)
@@ -99,6 +120,10 @@ public class PatientsController(
     }
 
     /// <summary>Assigns the official DNI to a temporary patient (US07, scenario 2).</summary>
+    /// <param name="resource">Official identity document and names of the patient.</param>
+    [ProducesResponseType(typeof(PatientResource), StatusCodes.Status200OK)]
+    [EndpointSummary("Regularize identity")]
+    [EndpointDescription("Completes the identity of a temporary patient")]
     [HttpPut("{patientId:int}/identity")]
     public async Task<ActionResult<PatientResource>> RegularizeIdentityAsync(
         int patientId, [FromBody] RegularizeIdentityResource resource, CancellationToken cancellationToken)
@@ -109,6 +134,10 @@ public class PatientsController(
     }
 
     /// <summary>Updates the contact data of a patient.</summary>
+    /// <param name="resource">New phone, address and/or e-mail of the patient.</param>
+    [ProducesResponseType(typeof(PatientResource), StatusCodes.Status200OK)]
+    [EndpointSummary("Update contact data")]
+    [EndpointDescription("Updates phone, address or e-mail of a patient")]
     [HttpPut("{patientId:int}/contact")]
     public async Task<ActionResult<PatientResource>> UpdateContactDataAsync(
         int patientId, [FromBody] UpdateContactResource resource, CancellationToken cancellationToken)
@@ -125,6 +154,11 @@ public class PatientsController(
     /// <param name="patientId">Patient identifier.</param>
     /// <param name="resource">Optional contact e-mail.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    [ProducesResponseType(typeof(PortalEnabledResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Enable patient portal")]
+    [EndpointDescription("Enables the portal or rotates the access code, returned once")]
     [HttpPost("{patientId:int}/portal")]
     public async Task<ActionResult<PortalEnabledResource>> EnablePortal(
         int patientId, [FromBody] EnablePortalResource resource, CancellationToken cancellationToken)
