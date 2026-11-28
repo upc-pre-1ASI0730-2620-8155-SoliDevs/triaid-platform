@@ -33,6 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+---
+
+## [1.13.1] - 2026-11-28
+
+### Fixed
+- Scalar and the OpenAPI document advertise `https://triaid-api.onrender.com` behind Render's proxy instead of a mixed-content `http` address, so "Try it out" works from the deployed documentation.
+
 ## [1.13.0] - 2026-11-28
 
 ### Changed
