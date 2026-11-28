@@ -1,7 +1,7 @@
 using TriAidPlatform.API.Shared.Infrastructure.Localization;
 using System.Net.Mime;
 using Microsoft.AspNetCore.Mvc;
-using TriAidPlatform.API.Iam.Domain.Model.Aggregates;
+using TriAidPlatform.API.Shared.Infrastructure.Interfaces.Asp;
 using TriAidPlatform.API.Iam.Infrastructure.Pipeline.Middleware.Attributes;
 using TriAidPlatform.API.PatientRegistration.Application.Internal;
 using TriAidPlatform.API.PatientRegistration.Application.OutboundServices;
@@ -24,9 +24,6 @@ namespace TriAidPlatform.API.PatientRegistration.Interfaces.REST.PatientPortal;
 [AuthorizePatient]
 public class PatientPortalController(IPortalOverviewService portalOverviewService, IApiMessages messages) : ControllerBase
 {
-    private PatientSession Current =>
-        (PatientSession?)HttpContext.Items["Patient"] ?? throw new UnauthorizedAccessException();
-
     /// <summary>
     /// Everything the portal needs in one call: patient, latest episode, classification,
     /// referral and the live queue position.
@@ -38,7 +35,7 @@ public class PatientPortalController(IPortalOverviewService portalOverviewServic
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PatientOverviewResource>> Overview(CancellationToken cancellationToken)
     {
-        var overview = await portalOverviewService.BuildAsync(Current.PatientId, cancellationToken);
+        var overview = await portalOverviewService.BuildAsync(HttpContext.CurrentPatientId(), cancellationToken);
         if (overview is null) return NotFound(new { message = messages["PortalPatientNotFound"] });
         return Ok(ToResource(overview));
     }
@@ -54,7 +51,7 @@ public class PatientPortalController(IPortalOverviewService portalOverviewServic
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<QueuePositionResource>> Queue(CancellationToken cancellationToken)
     {
-        var (queue, hasEpisode, hasReferral) = await portalOverviewService.QueueAsync(Current.PatientId, cancellationToken);
+        var (queue, hasEpisode, hasReferral) = await portalOverviewService.QueueAsync(HttpContext.CurrentPatientId(), cancellationToken);
         if (!hasEpisode) return NotFound(new { message = messages["PortalNoEpisode"] });
         if (!hasReferral) return NotFound(new { message = messages["PortalNotReferred"] });
         return Ok(ToResource(queue!));

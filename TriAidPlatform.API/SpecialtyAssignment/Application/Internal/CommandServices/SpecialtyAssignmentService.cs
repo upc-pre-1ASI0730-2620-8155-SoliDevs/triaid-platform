@@ -6,7 +6,7 @@ using TriAidPlatform.API.SpecialtyAssignment.Domain.Model.Commands;
 using TriAidPlatform.API.SpecialtyAssignment.Domain.Model.Queries;
 using TriAidPlatform.API.SpecialtyAssignment.Domain.Repositories;
 using TriAidPlatform.API.SpecialtyAssignment.Domain.Services;
-using TriAidPlatform.API.TriageClassification.Domain.Repositories;
+using TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices;
 
 namespace TriAidPlatform.API.SpecialtyAssignment.Application.Internal.CommandServices;
 
@@ -22,7 +22,7 @@ namespace TriAidPlatform.API.SpecialtyAssignment.Application.Internal.CommandSer
 public class SpecialtyAssignmentService(
     IReferralRepository referralRepository,
     ISpecialtyRepository specialtyRepository,
-    IClassificationRepository classificationRepository,
+    ITriageLookup triageLookup,
     IUnitOfWork unitOfWork) : ISpecialtyAssignmentService
 {
     /// <inheritdoc />
@@ -53,8 +53,8 @@ public class SpecialtyAssignmentService(
         if (await referralRepository.FindByEpisodeIdAsync(command.EpisodeId, cancellationToken) is not null)
             return Failure(ESpecialtyError.Conflict, $"Episode with id {command.EpisodeId} is already referred.");
 
-        var classification = await classificationRepository.FindByEpisodeIdAsync(command.EpisodeId, cancellationToken);
-        if (classification is null)
+        var triage = await triageLookup.FindByEpisodeAsync(command.EpisodeId, cancellationToken);
+        if (triage is null)
             return Failure(ESpecialtyError.Conflict,
                 $"Episode with id {command.EpisodeId} must be classified before referral.");
 
@@ -65,7 +65,7 @@ public class SpecialtyAssignmentService(
             return Failure(ESpecialtyError.Conflict,
                 $"Specialty {specialty.Name} is inactive and cannot receive patients.");
 
-        var suggestion = SpecialtyRules.Suggest(symptom, (int)classification.FinalLevel);
+        var suggestion = SpecialtyRules.Suggest(symptom, triage.FinalLevel ?? 0);
         if (suggestion.HasSuggestion &&
             !string.Equals(suggestion.SpecialtyKey, specialty.Key, StringComparison.OrdinalIgnoreCase) &&
             suggestion.Rule == "symptom")

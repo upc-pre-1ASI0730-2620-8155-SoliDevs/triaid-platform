@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using TriAidPlatform.API.Iam.Domain.Model.Aggregates;
-using TriAidPlatform.API.Iam.Domain.Repositories;
+using TriAidPlatform.API.Shared.Infrastructure.Interfaces.Asp;
 using TriAidPlatform.API.Subscription.Application.Internal.CommandServices;
 using TriAidPlatform.API.Subscription.Domain.Services;
 using TriAidPlatform.API.Subscription.Application.Internal.QueryServices;
@@ -26,9 +25,7 @@ public class SubscriptionsController(
     ///     Resolves the authenticated user set by the IAM authorization
     ///     middleware.
     /// </summary>
-    private TriAidPlatform.API.Iam.Domain.Model.Aggregates.User? CurrentUser() =>
-        (TriAidPlatform.API.Iam.Domain.Model.Aggregates.User?)HttpContext.Items["User"];
-
+    private string? CurrentInstitution() => HttpContext.StaffInstitution();
     /// <summary>
     ///     Lists subscriptions. Authenticated callers get their tenant;
     ///     anonymous callers get the whole listing so the web client
@@ -38,10 +35,10 @@ public class SubscriptionsController(
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var caller = CurrentUser();
-        if (caller is null)
+        var institution = CurrentInstitution();
+        if (institution is null)
             return Ok(await subscriptionRepository.ListAsync(cancellationToken));
-        return Ok(await queryService.ListByInstitutionAsync(caller.Institution, cancellationToken));
+        return Ok(await queryService.ListByInstitutionAsync(institution, cancellationToken));
     }
 
     /// <summary>
@@ -54,10 +51,10 @@ public class SubscriptionsController(
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SaveSubscriptionResource body, CancellationToken cancellationToken)
     {
-        var caller = CurrentUser();
+        var institution = CurrentInstitution();
         var entity = new SubscriptionEntity
         {
-            Institution = caller?.Institution ?? body.Institution,
+            Institution = institution ?? body.Institution,
             PlanId = body.PlanId,
             BillingCycle = body.BillingCycle,
             Status = body.Status,
@@ -92,12 +89,12 @@ public class SubscriptionsController(
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(string id, [FromBody] SubscriptionEntity body, CancellationToken cancellationToken)
     {
-        var caller = CurrentUser();
+        var institution = CurrentInstitution();
 
         var target = await subscriptionRepository.FindByIdAsync(id, cancellationToken);
         if (target is null)
             return NotFound();
-        if (caller is not null && !string.Equals(target.Institution, caller.Institution, StringComparison.OrdinalIgnoreCase))
+        if (institution is not null && !string.Equals(target.Institution, institution, StringComparison.OrdinalIgnoreCase))
             return NotFound();
 
         target.Status = body.Status;
@@ -118,12 +115,12 @@ public class SubscriptionsController(
     [HttpPost("{id}/renew")]
     public async Task<IActionResult> Renew(string id, [FromBody] RenewResource body, CancellationToken cancellationToken)
     {
-        var caller = CurrentUser();
+        var institution = CurrentInstitution();
 
         var sub = await queryService.FindByIdAsync(id, cancellationToken);
         if (sub is null)
             return NotFound();
-        if (caller is not null && !string.Equals(sub.Institution, caller.Institution, StringComparison.OrdinalIgnoreCase))
+        if (institution is not null && !string.Equals(sub.Institution, institution, StringComparison.OrdinalIgnoreCase))
             return NotFound();
 
         var result = await commandService.RenewAsync(id, body?.Method ?? string.Empty, cancellationToken);
@@ -139,12 +136,12 @@ public class SubscriptionsController(
     [HttpPost("{id}/auto-charge")]
     public async Task<IActionResult> AutoCharge(string id, CancellationToken cancellationToken)
     {
-        var caller = CurrentUser();
+        var institution = CurrentInstitution();
 
         var sub = await queryService.FindByIdAsync(id, cancellationToken);
         if (sub is null)
             return NotFound();
-        if (caller is not null && !string.Equals(sub.Institution, caller.Institution, StringComparison.OrdinalIgnoreCase))
+        if (institution is not null && !string.Equals(sub.Institution, institution, StringComparison.OrdinalIgnoreCase))
             return NotFound();
 
         var result = await commandService.AutoChargeAsync(id, cancellationToken);

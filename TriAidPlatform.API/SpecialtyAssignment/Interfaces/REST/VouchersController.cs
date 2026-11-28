@@ -5,10 +5,9 @@ using QRCoder;
 using TriAidPlatform.API.SpecialtyAssignment.Domain.Model.Aggregates;
 using TriAidPlatform.API.SpecialtyAssignment.Domain.Repositories;
 using TriAidPlatform.API.SpecialtyAssignment.Interfaces.REST.Resources;
-using TriAidPlatform.API.Iam.Infrastructure.Tokens.Jwt.Configuration;
 using TriAidPlatform.API.Iam.Infrastructure.Pipeline.Middleware.Attributes;
 using Microsoft.Extensions.Options;
-using TriAidPlatform.API.PatientRegistration.Domain.Repositories;
+using TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices;
 using System.Text.RegularExpressions;
 using TriAidPlatform.API.Shared.Infrastructure.Security;
 using TriAidPlatform.API.SpecialtyAssignment.Domain.Model.Aggregates;
@@ -34,8 +33,7 @@ namespace TriAidPlatform.API.SpecialtyAssignment.Interfaces.REST;
 public class VouchersController(
     IVoucherRepository voucherRepository,
     IReferralRepository referralRepository,
-    IPatientRepository patientRepository,
-    ITriageEpisodeRepository episodeRepository,
+    IAdmissionLookup admissionLookup,
     ISpecialtyRepository specialtyRepository,
     VoucherCodeCipher cipher,
     IUnitOfWork unitOfWork,
@@ -96,16 +94,14 @@ public class VouchersController(
         var episodeId = ParseEpisodeId(code);
         if (episodeId is null) return NotFound(new { message = messages["CodeNotEpisode"] });
 
-        var episode = await episodeRepository.FindByIdAsync(episodeId.Value, cancellationToken);
-        if (episode is null) return NotFound(new { message = messages["VoucherEpisodeNotFound", episodeId] });
-
-        var patient = await patientRepository.FindByIdAsync(episode.PatientId, cancellationToken);
-        var referral = await referralRepository.FindByEpisodeIdAsync(episode.Id.ToString(), cancellationToken);
+        var admission = await admissionLookup.FindByEpisodeAsync(episodeId.Value, cancellationToken);
+        if (admission is null) return NotFound(new { message = messages["VoucherEpisodeNotFound", episodeId] });
+        var referral = await referralRepository.FindByEpisodeIdAsync(episodeId.Value.ToString(), cancellationToken);
 
         return Ok(new ScannedVoucherResource(
-            episode.Id, episode.PatientId, episode.State.ToString(),
-            patient is null ? string.Empty : $"{patient.FirstName} {patient.LastName}".Trim(),
-            patient?.Dni, episode.ArrivalTime,
+            admission.EpisodeId, admission.PatientId, admission.State,
+            admission.PatientName,
+            admission.Dni, admission.ArrivalTime,
             referral?.SpecialtyId, referral is null ? null : referral.Room, referral?.State));
     }
 
@@ -206,27 +202,22 @@ public class VouchersController(
 
         var referral = await referralRepository.FindByIdAsync(referralId, cancellationToken);
         if (referral is null) return NotFound(new { message = messages["VoucherReferralNotFound", referralId] });
-        var episode = await episodeRepository.FindByIdAsync(int.Parse(referral.EpisodeId), cancellationToken);
-        var patient = episode is null ? null : await patientRepository.FindByIdAsync(episode.PatientId, cancellationToken);
+        var admission = await admissionLookup.FindByEpisodeAsync(int.Parse(referral.EpisodeId), cancellationToken);
+        var patientName = admission?.PatientName ?? string.Empty;
         var specialty = (await specialtyRepository.ListAsync(cancellationToken)).FirstOrDefault(s => s.Id == referral.SpecialtyId);
 
-        if (resource.AttachToPatient && patient is not null)
-        {
-            patient.UpdateEmail(email);
-            patientRepository.Update(patient);
-            await unitOfWork.CompleteAsync(cancellationToken);
-        }
+        if (resource.AttachToPatient && admission is not null)
+            await admissionLookup.AttachEmailAsync(admission.PatientId, email, cancellationToken);
 
         var token = cipher.Seal($"TRI-AID|{referral.EpisodeId}|{referral.Room}|{referral.QueuePosition}");
         using var qr = new QRCodeGenerator().CreateQrCode(token, QRCodeGenerator.ECCLevel.Q);
         var qrImage = Convert.ToBase64String(new PngByteQRCode(qr).GetGraphic(12));
-        var name = patient is null ? string.Empty : $"{patient.FirstName} {patient.LastName}".Trim();
-        var html = VoucherEmailHtml(name, specialty?.Name ?? "Especialidad", referral.Room, referral.QueuePosition, referral.EpisodeId, qrImage);
+        var html = VoucherEmailHtml(patientName, specialty?.Name ?? "Especialidad", referral.Room, referral.QueuePosition, referral.EpisodeId, qrImage);
 
         var sent = await emailSender.SendAsync(new Shared.Infrastructure.Email.EmailMessage(email, $"Tu comprobante de derivación · Tri-Aid · EP-{referral.EpisodeId}", html), cancellationToken);
         if (!sent) return StatusCode(StatusCodes.Status502BadGateway, new { message = messages["EmailRejected"] });
 
-        return Ok(new EmailVoucherSentResource(email, resource.AttachToPatient && patient is not null));
+        return Ok(new EmailVoucherSentResource(email, resource.AttachToPatient && admission is not null));
     }
 
     private static string VoucherEmailHtml(string patientName, string specialty, string room, int position, string episodeId, string qrPngBase64) => """

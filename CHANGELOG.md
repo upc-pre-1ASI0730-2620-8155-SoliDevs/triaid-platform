@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+---
+
+## [1.13.0] - 2026-11-28
+
+### Changed
+- Bounded contexts no longer use each other's repositories. Attending an episode closes its referral through `IReferralCloser`; the voucher scanner and the voucher e-mail resolve the admission through `IAdmissionLookup`; referring a patient asks triage for the level through `ITriageLookup`. Subscriptions and the portal read the session through the Shared helpers. No API changes.
+
 ## [1.12.0] - 2026-11-28
 
 ### Changed
