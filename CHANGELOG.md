@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0] - 2026-11-28
+
+Stable release of the Tri-Aid API: the complete emergency triage flow, from admission to the patient portal, for many institutions.
+
+### Added
+- Patient portal endpoints (`/api/v1/portal/overview`, `/portal/queue`) and patient sign-in (`/api/v1/auth/patient/login`).
+- Sealed QR vouchers: `POST /vouchers/referral/{id}/issue`, `GET /vouchers/verify/{code}`, and delivery by e-mail (`POST /vouchers/referral/{id}/email`) with the QR embedded.
+- Incidents bounded context (renamed from Alerting) with acknowledge and escalation to Trauma Shock.
+- Staff accounts with roles and shifts, institution registration with trial subscription, plans and renewals.
+- Institution isolation: every list, queue and report is scoped to the signed-in institution; DNI and e-mail are unique per institution.
+- Localization of API messages in Spanish and English, selected by the `Accept-Language` header.
+- Every operation documented for Scalar (summary, description, response types) and JWT Bearer security scheme.
+- Project `README.md` and `LICENSE.md`.
+
+### Changed
+- Context mapping through ports: Patient Registration, Triage Classification, Specialty Assignment and IAM exchange flat summaries (`IClassificationLookup`, `IReferralLookup`, `IAdmissionLookup`, `ITriageLookup`, `IReferralCloser`, `IPatientDirectory`); no aggregate crosses a context boundary.
+- Vouchers are auditable (`CreatedAt` / `UpdatedAt`); classification state `Assigned` lets the staff accept the suggestion before confirming.
+- Referrals carry the institution of the signed-in staff member; the Institutional plan is no longer offered.
+
+### Fixed
+- Behind Render's TLS proxy the OpenAPI document advertises the public `https` address, so Scalar "Try it out" works from the deployed documentation.
+- Invalid incident transitions answer `409` instead of `500`.
+
 ## [1.15.0] - 2026-11-28
 
 ### Added
