@@ -29,6 +29,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+---
+
+## [1.12.0] - 2026-11-28
+
+### Changed
+- The patient portal overview is assembled by `PortalOverviewService` (Patient Registration) through two outbound ports: `IClassificationLookup` (implemented by Triage Classification) and `IReferralLookup` (implemented by Specialty Assignment). The controller no longer touches other contexts' repositories; contexts exchange flat summaries instead of entities. No API changes.
+
 ## [1.11.0] - 2026-11-28
 
 ### Added
