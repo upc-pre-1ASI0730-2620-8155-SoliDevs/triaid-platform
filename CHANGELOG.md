@@ -7,88 +7,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
 ## [1.15.0] - 2026-11-28
 
 ### Added
 - Project `README.md` (overview, DDD architecture, bounded contexts and endpoints, technologies, setup, structure) and `LICENSE.md` (MIT).
+
+---
 
 ## [1.14.0] - 2026-11-28
 
 ### Added
 - Every endpoint (74) documents its summary, description and response types for the OpenAPI document, so Scalar shows what each operation does and what it returns.
 
+---
+
 ## [1.13.1] - 2026-11-28
 
 ### Fixed
 - Scalar and the OpenAPI document advertise `https://triaid-api.onrender.com` behind Render's proxy instead of a mixed-content `http` address, so "Try it out" works from the deployed documentation.
+
+---
 
 ## [1.13.0] - 2026-11-28
 
 ### Changed
 - Bounded contexts no longer use each other's repositories. Attending an episode closes its referral through `IReferralCloser`; the voucher scanner and the voucher e-mail resolve the admission through `IAdmissionLookup`; referring a patient asks triage for the level through `ITriageLookup`. Subscriptions and the portal read the session through the Shared helpers. No API changes.
 
+---
+
 ## [1.12.0] - 2026-11-28
 
 ### Changed
 - The patient portal overview is assembled by `PortalOverviewService` (Patient Registration) through two outbound ports: `IClassificationLookup` (implemented by Triage Classification) and `IReferralLookup` (implemented by Specialty Assignment). The controller no longer touches other contexts' repositories; contexts exchange flat summaries instead of entities. No API changes.
+
+---
 
 ## [1.11.0] - 2026-11-28
 
 ### Added
 - Vouchers record `CreatedAt` / `UpdatedAt` (auditable), and the user stories and ADR decisions of the Specialty Assignment context are documented in code.
 
+---
+
 ## [1.10.0] - 2026-11-28
 
 ### Added
 - **Localized API messages:** the REST layer resolves the message of every error by key from `Shared/Resources/Messages/ApiMessages.resx` (English) and `ApiMessages.es.resx` (Spanish), following the request culture (`Accept-Language`, then `?culture=`). The domain keeps its own messages as fallback. Covers the thirty inline controller messages and the typed errors of specialty assignment, classification, registration, incidents and IAM.
+
+---
 
 ## [1.9.0] - 2026-11-28
 
 ### Removed
 - The Institutional plan. Its features (multi-site, hospital API integration, SLA) are not part of the product; the catalog now offers the Essential and Professional plans only.
 
+---
+
 ## [1.8.0] - 2026-11-28
 
 ### Added
 - `POST /api/v1/vouchers/referral/{id}/email` delivers the sealed voucher by e-mail (Resend, HTML with the QR) and can store the address as the patient's e-mail. Credentials come from `Resend__ApiKey` / `Resend__From`; without them the endpoint answers `503`.
+
+---
 
 ## [1.7.0] - 2026-11-28
 
 ### Changed
 - The DNI and the e-mail of a patient are unique **per institution** instead of system-wide: a person may hold a record at several institutions, each with its own history. The schema upgrade swaps both indexes on startup.
 - The patient portal sign-in resolves the record by access code when the same DNI exists at more than one institution.
+
+---
 
 ## [1.6.0] - 2026-11-28
 
@@ -98,20 +86,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Tenant isolation:** patients, episodes, classifications, referrals and incidents lists only return the records of the signed-in staff member's institution, and waiting queues and portal queue positions are counted within the institution. Records created before this version must be tagged with their institution.
 
+---
+
 ## [1.5.0] - 2026-11-27
 
 ### Fixed
 - Referrals created from the triage flow now carry the institution of the signed-in staff member. Before they were stored with an empty institution, so the web client's tenant-scoped reads hid them and the panel, patients and reports kept showing the episode as not referred.
+
+---
 
 ## [1.4.0] - 2026-11-27
 
 ### Added
 - Classification state `Assigned`: the staff can accept the system suggestion before confirming it. Before, the state was collapsed into `Suggested`, so an approved suggestion came back as pending on the next read.
 
+---
+
 ## [1.3.0] - 2026-11-27
 
 ### Fixed
 - The specialty seed now includes Trauma Shock (TS-1), so a fresh database supports the critical-care escalation instead of relying on a manual insert.
+
+---
 
 ## [1.2.0] - 2026-11-26
 
@@ -129,6 +125,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - Voucher verification answers a uniform `404` for tampered codes and `401` for missing or invalid sessions.
 
+---
+
 ## [1.1.0] - 2026-11-26
 
 ### Added
@@ -141,6 +139,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Restored the value-conversion persistence of value objects (JSON metric, `clinic_id` and `status` columns) that the refactor had swapped for owned types, and the ORM constructor that built value objects during row hydration.
+
+---
 
 ## [1.0.0] - 2026-11-12
 
