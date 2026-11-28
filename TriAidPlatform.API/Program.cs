@@ -159,6 +159,18 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Behind Render's TLS proxy the app only sees http; trust X-Forwarded-* so OpenAPI/Scalar
+// advertise the public https address instead of a mixed-content http one.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+                   | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
+                   | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedHost,
+    // Render's proxy is not on loopback: trust the headers it forwards.
+    KnownNetworks = { },
+    KnownProxies = { }
+});
+
 // OpenAPI and Scalar documentation are exposed in every environment for public access
 app.MapOpenApi();
 // Answer in the client's language: Accept-Language (then ?culture=), English by default.
