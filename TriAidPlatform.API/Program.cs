@@ -73,6 +73,10 @@ builder.Services.AddScoped<IInstitutionRepository, InstitutionRepository>();
 builder.Services.AddScoped<IPatientRepository, PatientRepository>();
 builder.Services.AddScoped<IPatientRegistrationService, PatientRegistrationService>();
 builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Domain.Services.IPortalCodeHasher, TriAidPlatform.API.PatientRegistration.Infrastructure.Hashing.BCryptPortalCodeHasher>();
+// Patient portal read model: the lookups are implemented by the contexts that own the data.
+builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Application.OutboundServices.IClassificationLookup, TriAidPlatform.API.TriageClassification.Application.OutboundServices.ClassificationLookup>();
+builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Application.OutboundServices.IReferralLookup, TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices.ReferralLookup>();
+builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Application.Internal.IPortalOverviewService, TriAidPlatform.API.PatientRegistration.Application.Internal.PortalOverviewService>();
 builder.Services.AddScoped<TriAidPlatform.API.Iam.Application.Internal.OutboundServices.IPatientDirectory, TriAidPlatform.API.PatientRegistration.Application.Internal.OutboundServices.PatientDirectory>();
 builder.Services.AddScoped<TriAidPlatform.API.Iam.Application.Internal.CommandServices.IPatientSignInService, TriAidPlatform.API.Iam.Application.Internal.CommandServices.PatientSignInService>();
 builder.Services.AddScoped<ITriageEpisodeRepository, TriageEpisodeRepository>();
