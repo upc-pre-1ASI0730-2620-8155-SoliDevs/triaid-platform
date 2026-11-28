@@ -55,8 +55,9 @@ public class VouchersController(
     /// </summary>
     /// <param name="referralId">Referral identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    [EndpointSummary("Issue voucher")]
+    [EndpointDescription("Issues the sealed QR code of a referral")]
     [HttpPost("referral/{referralId:int}/issue")]
-    [EndpointSummary("Issue the sealed voucher code of a referral")]
     [ProducesResponseType(typeof(IssuedVoucherResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Issue(int referralId, CancellationToken cancellationToken)
@@ -85,8 +86,9 @@ public class VouchersController(
     /// </summary>
     /// <param name="code">Raw QR payload or episode code.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    [EndpointSummary("Verify voucher")]
+    [EndpointDescription("Resolves a scanned voucher or episode code into its patient")]
     [HttpGet("verify/{code}")]
-    [EndpointSummary("Resolve a scanned voucher code into its patient")]
     [ProducesResponseType(typeof(ScannedVoucherResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Verify(string code, CancellationToken cancellationToken)
@@ -120,8 +122,9 @@ public class VouchersController(
         return int.TryParse(raw, out var id) ? id : null;
     }
 
+    [EndpointSummary("Get all vouchers")]
+    [EndpointDescription("Lists every issued voucher")]
     [HttpGet]
-    [EndpointSummary("List all vouchers")]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
         var vouchers = await voucherRepository.ListAsync(cancellationToken);
@@ -137,8 +140,9 @@ public class VouchersController(
      * <returns>The created voucher with its identifier.</returns>
      * <response code="200">Voucher created.</response>
      */
+    [EndpointSummary("Create voucher")]
+    [EndpointDescription("Stores a voucher record")]
     [HttpPost]
-    [EndpointSummary("Create a voucher")]
     public async Task<IActionResult> Create([FromBody] SaveVoucherResource resource, CancellationToken cancellationToken)
     {
         var voucher = new Voucher
@@ -165,8 +169,9 @@ public class VouchersController(
      * <response code="200">Voucher updated.</response>
      * <response code="404">Voucher not found.</response>
      */
+    [EndpointSummary("Update voucher")]
+    [EndpointDescription("Updates a voucher record")]
     [HttpPut("{id:int}")]
-    [EndpointSummary("Update a voucher")]
     public async Task<IActionResult> Update(int id, [FromBody] Voucher voucher, CancellationToken cancellationToken)
     {
         var target = await voucherRepository.FindByIdAsync(id, cancellationToken);
@@ -186,8 +191,9 @@ public class VouchersController(
     /// <param name="referralId">Identifier of the referral.</param>
     /// <param name="resource">Recipient address and whether to attach it to the patient.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
+    [EndpointSummary("Email voucher")]
+    [EndpointDescription("Sends the referral voucher with its QR by e-mail")]
     [HttpPost("referral/{referralId:int}/email")]
-    [EndpointSummary("E-mail the voucher of a referral")]
     [ProducesResponseType(typeof(EmailVoucherSentResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

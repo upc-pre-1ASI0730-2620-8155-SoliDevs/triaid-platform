@@ -31,8 +31,9 @@ public class SessionsController : ControllerBase
      * <returns>The open sessions</returns>
      * <response code="200">Open sessions</response>
      */
+    [EndpointSummary("Get all sessions")]
+    [EndpointDescription("Lists the active staff sessions")]
     [HttpGet]
-    [EndpointSummary("List open sessions")]
     public IActionResult GetAll()
     {
         return Ok(Sessions.Values.OrderBy(s => s.Id));
@@ -46,8 +47,9 @@ public class SessionsController : ControllerBase
      * <returns>The created session with its identifier</returns>
      * <response code="200">Session opened</response>
      */
+    [EndpointSummary("Open session")]
+    [EndpointDescription("Registers a new staff session")]
     [HttpPost]
-    [EndpointSummary("Open a session")]
     public IActionResult Open([FromBody] OpenSessionResource resource)
     {
         var id = Interlocked.Increment(ref _nextId);
@@ -65,8 +67,9 @@ public class SessionsController : ControllerBase
      * <response code="200">Session closed</response>
      * <response code="404">Session not found</response>
      */
+    [EndpointSummary("Close session")]
+    [EndpointDescription("Closes a staff session by its id")]
     [HttpDelete("{id:int}")]
-    [EndpointSummary("Close a session")]
     public IActionResult Close(int id)
     {
         return Sessions.TryRemove(id, out _) ? Ok(new { closed = id }) : NotFound(new { error = "session-not-found" });

@@ -43,8 +43,9 @@ public class UsersController(
      * <returns>All accounts</returns>
      * <response code="200">All accounts</response>
      */
+    [EndpointSummary("Get all users")]
+    [EndpointDescription("Lists the staff accounts of the institution")]
     [HttpGet]
-    [EndpointSummary("List all staff accounts")]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
         var staff = await userQueryService.Handle(new GetAllUsersQuery(), cancellationToken);
@@ -61,8 +62,9 @@ public class UsersController(
      * <response code="200">Account found</response>
      * <response code="404">Account not found</response>
      */
+    [EndpointSummary("Get a user by its id")]
+    [EndpointDescription("Returns one staff account")]
     [HttpGet("{id:int}")]
-    [EndpointSummary("Get a staff account")]
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
     {
         var user = await userQueryService.Handle(new GetUserByIdQuery(id), cancellationToken);
@@ -85,8 +87,9 @@ public class UsersController(
      * <response code="403">Non-admin caller or plan seat limit reached</response>
      * <response code="409">Username already taken</response>
      */
+    [EndpointSummary("Create user")]
+    [EndpointDescription("Registers a staff account with its role and shift")]
     [HttpPost]
-    [EndpointSummary("Create staff account")]
     public async Task<IActionResult> Create([FromBody] StaffResource resource, CancellationToken cancellationToken)
     {
         var caller = CurrentUser();
@@ -120,8 +123,9 @@ public class UsersController(
      * <response code="403">Trying to edit an account out of scope</response>
      * <response code="404">Account not found</response>
      */
+    [EndpointSummary("Update user")]
+    [EndpointDescription("Updates the role, shift or state of a staff account")]
     [HttpPut("{id:int}")]
-    [EndpointSummary("Update a user account")]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateUserResource resource,
         CancellationToken cancellationToken)
     {

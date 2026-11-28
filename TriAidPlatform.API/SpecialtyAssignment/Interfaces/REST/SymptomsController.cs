@@ -52,8 +52,9 @@ public class SymptomsController : ControllerBase
      * </summary>
      * <returns>The symptom catalog.</returns>
      */
+    [EndpointSummary("Get all symptoms")]
+    [EndpointDescription("Lists the coded symptom catalog")]
     [HttpGet]
-    [EndpointSummary("List the symptom catalog")]
     public IActionResult GetAll()
     {
         return Ok(Catalog);

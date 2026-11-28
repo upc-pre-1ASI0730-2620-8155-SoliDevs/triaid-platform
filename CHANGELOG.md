@@ -35,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+---
+
+## [1.14.0] - 2026-11-28
+
+### Added
+- Every endpoint (74) documents its summary, description and response types for the OpenAPI document, so Scalar shows what each operation does and what it returns.
+
 ## [1.13.1] - 2026-11-28
 
 ### Fixed

@@ -35,9 +35,10 @@ public class AuthenticationController(IUserCommandService userCommandService) : 
      * <response code="200">Authenticated</response>
      * <response code="401">Invalid credentials</response>
      */
+    [EndpointSummary("Sign in")]
+    [EndpointDescription("Authenticates a staff user and returns a JWT token")]
     [HttpPost("login")]
     [AllowAnonymous]
-    [EndpointSummary("Sign in")]
     [ProducesResponseType(typeof(AuthenticatedUserResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> SignIn([FromBody] SignInResource signInResource,
@@ -65,9 +66,10 @@ public class AuthenticationController(IUserCommandService userCommandService) : 
      * <response code="200">Onboarding completed</response>
      * <response code="409">Username or institution already registered</response>
      */
+    [EndpointSummary("Sign-up")]
+    [EndpointDescription("Registers an institution with its admin user and trial subscription")]
     [HttpPost("register")]
     [AllowAnonymous]
-    [EndpointSummary("Register institution with its administrator")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Register([FromBody] InstitutionRegisterResource resource,
@@ -91,8 +93,9 @@ public class AuthenticationController(IUserCommandService userCommandService) : 
      * </summary>
      * <response code="200">Signed out</response>
      */
-    [HttpPost("logout")]
     [EndpointSummary("Sign out")]
+    [EndpointDescription("Closes the current staff session")]
+    [HttpPost("logout")]
     public IActionResult SignOut()
     {
         // JWT sessions are stateless: the client discards the token.
@@ -108,9 +111,10 @@ public class AuthenticationController(IUserCommandService userCommandService) : 
      * <response code="200">Authenticated</response>
      * <response code="401">Missing or invalid token</response>
      */
+    [EndpointSummary("Get current user")]
+    [EndpointDescription("Returns the profile of the signed-in staff user")]
     [HttpGet("me")]
     [Authorize]
-    [EndpointSummary("Current session profile")]
     public IActionResult Me()
     {
         var user = (Domain.Model.Aggregates.User?)HttpContext.Items["User"];

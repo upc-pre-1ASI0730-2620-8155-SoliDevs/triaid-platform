@@ -38,6 +38,9 @@ public class SpecialtyAssignmentController(
     /// <param name="onlyActive">When true, only active specialties are returned.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The specialty catalog.</returns>
+    [ProducesResponseType(typeof(IEnumerable<SpecialtyResource>), StatusCodes.Status200OK)]
+    [EndpointSummary("Get all specialties")]
+    [EndpointDescription("Lists the specialty catalog with the waiting count")]
     [HttpGet("specialties")]
     public async Task<ActionResult<IEnumerable<SpecialtyResource>>> GetSpecialties(
         [FromQuery] bool onlyActive = false, CancellationToken cancellationToken = default)
@@ -50,6 +53,11 @@ public class SpecialtyAssignmentController(
     /// <param name="resource">Symptom and patient context of the episode.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The suggested specialty with the strategy that produced it.</returns>
+    [ProducesResponseType(typeof(SpecialtySuggestionResult), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Suggest specialty")]
+    [EndpointDescription("Suggests a specialty for a symptom and triage level")]
     [HttpPost("suggest")]
     public async Task<ActionResult<SpecialtySuggestionResult>> Suggest(
         [FromBody] SuggestSpecialtyResource resource, CancellationToken cancellationToken)
@@ -71,6 +79,9 @@ public class SpecialtyAssignmentController(
     /// <param name="resource">Destination specialty and symptom.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The created referral with its queue position.</returns>
+    [ProducesResponseType(typeof(ReferralResource), StatusCodes.Status201Created)]
+    [EndpointSummary("Refer episode")]
+    [EndpointDescription("Refers a classified episode to a specialty")]
     [HttpPost("episode/{episodeId}/refer")]
     public async Task<ActionResult<ReferralResource>> Refer(string episodeId,
         [FromBody] ReferEpisodeResource resource, CancellationToken cancellationToken)
@@ -85,6 +96,9 @@ public class SpecialtyAssignmentController(
     /// <param name="resource">New specialty and justification.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The reassigned referral.</returns>
+    [ProducesResponseType(typeof(ReferralResource), StatusCodes.Status201Created)]
+    [EndpointSummary("Reassign referral")]
+    [EndpointDescription("Moves a waiting referral to another specialty or room")]
     [HttpPost("referrals/{referralId:int}/reassign")]
     public async Task<ActionResult<ReferralResource>> Reassign(int referralId,
         [FromBody] ReassignReferralResource resource, CancellationToken cancellationToken)
@@ -98,6 +112,9 @@ public class SpecialtyAssignmentController(
     /// <param name="episodeId">Identifier of the episode.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The referral, or 404 when the episode is not referred.</returns>
+    [ProducesResponseType(typeof(ReferralResource), StatusCodes.Status200OK)]
+    [EndpointSummary("Get referral by episode id")]
+    [EndpointDescription("Returns the referral of an episode")]
     [HttpGet("episode/{episodeId}/referral")]
     public async Task<ActionResult<ReferralResource>> GetReferral(string episodeId,
         CancellationToken cancellationToken)
@@ -114,6 +131,9 @@ public class SpecialtyAssignmentController(
      * <param name="cancellationToken">Token to observe for cancellation.</param>
      * <returns>All referrals with their specialty names.</returns>
      */
+    [ProducesResponseType(typeof(IEnumerable<ReferralResource>), StatusCodes.Status200OK)]
+    [EndpointSummary("Get all referrals")]
+    [EndpointDescription("Lists referrals, optionally filtered by episode")]
     [HttpGet("referrals")]
     public async Task<ActionResult<IEnumerable<ReferralResource>>> GetReferrals(
         CancellationToken cancellationToken)
@@ -137,6 +157,10 @@ public class SpecialtyAssignmentController(
      * <response code="200">Referral created.</response>
      * <response code="400">Unknown specialty or missing institution.</response>
      */
+    [ProducesResponseType(typeof(ReferralResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [EndpointSummary("Create referral")]
+    [EndpointDescription("Creates a referral by specialty name")]
     [HttpPost("referrals")]
     public async Task<ActionResult<ReferralResource>> CreateReferral(
         [FromBody] SaveReferralResource resource, CancellationToken cancellationToken)
@@ -169,6 +193,11 @@ public class SpecialtyAssignmentController(
      * <response code="400">Unknown specialty.</response>
      * <response code="404">Referral not found.</response>
      */
+    [ProducesResponseType(typeof(ReferralResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Update referral")]
+    [EndpointDescription("Updates the state or room of a referral")]
     [HttpPut("referrals/{id:int}")]
     public async Task<ActionResult<ReferralResource>> UpdateReferral(int id,
         [FromBody] ReferralResource resource, CancellationToken cancellationToken)

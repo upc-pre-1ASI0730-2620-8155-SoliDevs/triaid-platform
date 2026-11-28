@@ -29,8 +29,9 @@ public class PatientPortalController(IPortalOverviewService portalOverviewServic
     /// referral and the live queue position.
     /// </summary>
     /// <param name="cancellationToken">Cancellation token.</param>
+    [EndpointSummary("Get patient overview")]
+    [EndpointDescription("Returns the patient, latest episode, classification, referral, queue and vitals")]
     [HttpGet("overview")]
-    [EndpointSummary("Patient overview")]
     [ProducesResponseType(typeof(PatientOverviewResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PatientOverviewResource>> Overview(CancellationToken cancellationToken)
@@ -45,8 +46,9 @@ public class PatientPortalController(IPortalOverviewService portalOverviewServic
     /// while the "my turn" screen is visible.
     /// </summary>
     /// <param name="cancellationToken">Cancellation token.</param>
+    [EndpointSummary("Get queue position")]
+    [EndpointDescription("Returns the live queue position of the patient")]
     [HttpGet("queue")]
-    [EndpointSummary("Live queue position")]
     [ProducesResponseType(typeof(QueuePositionResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<QueuePositionResource>> Queue(CancellationToken cancellationToken)
