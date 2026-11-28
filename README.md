@@ -1,6 +1,6 @@
 # Tri-Aid Platform
 
-[![Release](https://img.shields.io/badge/release-v1.14.0-blue.svg)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v1.15.0-blue.svg)](CHANGELOG.md)
 [![.NET](https://img.shields.io/badge/.NET-10.0-purple.svg)](https://dotnet.microsoft.com/)
 [![C#](https://img.shields.io/badge/C%23-14.0-blue.svg)](https://learn.microsoft.com/en-us/dotnet/csharp/)
 [![Render](https://img.shields.io/badge/API-Render-4646eb.svg)](https://triaid-api.onrender.com/scalar/v1)
