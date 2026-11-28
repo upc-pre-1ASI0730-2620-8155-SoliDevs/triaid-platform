@@ -5,8 +5,7 @@ using TriAidPlatform.API.PatientRegistration.Domain.Repositories;
 using TriAidPlatform.API.PatientRegistration.Domain.Services;
 using TriAidPlatform.API.Shared.Application.Patterns;
 using TriAidPlatform.API.Shared.Domain.Repositories;
-using TriAidPlatform.API.SpecialtyAssignment.Domain.Model.Aggregates;
-using TriAidPlatform.API.SpecialtyAssignment.Domain.Repositories;
+using TriAidPlatform.API.PatientRegistration.Application.OutboundServices;
 
 namespace TriAidPlatform.API.PatientRegistration.Application.Internal;
 
@@ -21,7 +20,7 @@ namespace TriAidPlatform.API.PatientRegistration.Application.Internal;
 public class TriageEpisodeService(
     ITriageEpisodeRepository episodeRepository,
     IPatientRepository patientRepository,
-    IReferralRepository referralRepository,
+    IReferralCloser referralCloser,
     IUnitOfWork unitOfWork) : ITriageEpisodeService
 {
     /// <summary>
@@ -105,12 +104,7 @@ public class TriageEpisodeService(
         // patients behind move up one place (US37, scenario 2).
         if (closeReferral)
         {
-            var referral = await referralRepository.FindByEpisodeIdAsync(episodeId.ToString(), cancellationToken);
-            if (referral is { State: "waiting" })
-            {
-                referral.MarkAttended();
-                referralRepository.Update(referral);
-            }
+            await referralCloser.CloseAsync(episodeId, cancellationToken);
         }
 
         await unitOfWork.CompleteAsync(cancellationToken);

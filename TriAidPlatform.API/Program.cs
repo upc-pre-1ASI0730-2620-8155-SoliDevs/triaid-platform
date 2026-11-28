@@ -73,6 +73,10 @@ builder.Services.AddScoped<IInstitutionRepository, InstitutionRepository>();
 builder.Services.AddScoped<IPatientRepository, PatientRepository>();
 builder.Services.AddScoped<IPatientRegistrationService, PatientRegistrationService>();
 builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Domain.Services.IPortalCodeHasher, TriAidPlatform.API.PatientRegistration.Infrastructure.Hashing.BCryptPortalCodeHasher>();
+// Context boundaries: each context answers the others through the ports they declare.
+builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Application.OutboundServices.IReferralCloser, TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices.ReferralCloser>();
+builder.Services.AddScoped<TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices.IAdmissionLookup, TriAidPlatform.API.PatientRegistration.Application.OutboundServices.AdmissionLookup>();
+builder.Services.AddScoped<TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices.ITriageLookup, TriAidPlatform.API.TriageClassification.Application.OutboundServices.TriageLookup>();
 // Patient portal read model: the lookups are implemented by the contexts that own the data.
 builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Application.OutboundServices.IClassificationLookup, TriAidPlatform.API.TriageClassification.Application.OutboundServices.ClassificationLookup>();
 builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Application.OutboundServices.IReferralLookup, TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices.ReferralLookup>();
