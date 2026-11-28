@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using TriAidPlatform.API.Iam.Domain.Model.Aggregates;
-using TriAidPlatform.API.Iam.Domain.Repositories;
+using TriAidPlatform.API.Shared.Infrastructure.Interfaces.Asp;
 using TriAidPlatform.API.Subscription.Application.Internal.CommandServices;
 using TriAidPlatform.API.Subscription.Domain.Services;
 using TriAidPlatform.API.Subscription.Application.Internal.QueryServices;
@@ -26,22 +25,23 @@ public class SubscriptionsController(
     ///     Resolves the authenticated user set by the IAM authorization
     ///     middleware.
     /// </summary>
-    private TriAidPlatform.API.Iam.Domain.Model.Aggregates.User? CurrentUser() =>
-        (TriAidPlatform.API.Iam.Domain.Model.Aggregates.User?)HttpContext.Items["User"];
-
+    private string? CurrentInstitution() => HttpContext.StaffInstitution();
     /// <summary>
     ///     Lists subscriptions. Authenticated callers get their tenant;
     ///     anonymous callers get the whole listing so the web client
     ///     can filter by institution client-side (ADR-010).
     /// </summary>
     /// <response code="200">Subscriptions (may be empty).</response>
+    [ProducesResponseType(typeof(IEnumerable<SubscriptionEntity>), StatusCodes.Status200OK)]
+    [EndpointSummary("Get all subscriptions")]
+    [EndpointDescription("Lists subscriptions; callers only see their institution")]
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var caller = CurrentUser();
-        if (caller is null)
+        var institution = CurrentInstitution();
+        if (institution is null)
             return Ok(await subscriptionRepository.ListAsync(cancellationToken));
-        return Ok(await queryService.ListByInstitutionAsync(caller.Institution, cancellationToken));
+        return Ok(await queryService.ListByInstitutionAsync(institution, cancellationToken));
     }
 
     /// <summary>
@@ -51,13 +51,18 @@ public class SubscriptionsController(
     /// </summary>
     /// <response code="200">SubscriptionEntity registered.</response>
     /// <response code="400">Missing institution.</response>
+    /// <param name="body">Subscription to create or replace: institution, plan, billing cycle and status.</param>
+    [ProducesResponseType(typeof(SubscriptionEntity), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [EndpointSummary("Create subscription")]
+    [EndpointDescription("Creates or replaces the subscription of an institution")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SaveSubscriptionResource body, CancellationToken cancellationToken)
     {
-        var caller = CurrentUser();
+        var institution = CurrentInstitution();
         var entity = new SubscriptionEntity
         {
-            Institution = caller?.Institution ?? body.Institution,
+            Institution = institution ?? body.Institution,
             PlanId = body.PlanId,
             BillingCycle = body.BillingCycle,
             Status = body.Status,
@@ -89,15 +94,20 @@ public class SubscriptionsController(
     /// </summary>
     /// <response code="200">SubscriptionEntity updated.</response>
     /// <response code="404">SubscriptionEntity not found in the tenant.</response>
+    /// <param name="body">Subscription to update: plan, billing cycle and status.</param>
+    [ProducesResponseType(typeof(SubscriptionEntity), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Update subscription")]
+    [EndpointDescription("Updates the plan, billing cycle or status")]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(string id, [FromBody] SubscriptionEntity body, CancellationToken cancellationToken)
     {
-        var caller = CurrentUser();
+        var institution = CurrentInstitution();
 
         var target = await subscriptionRepository.FindByIdAsync(id, cancellationToken);
         if (target is null)
             return NotFound();
-        if (caller is not null && !string.Equals(target.Institution, caller.Institution, StringComparison.OrdinalIgnoreCase))
+        if (institution is not null && !string.Equals(target.Institution, institution, StringComparison.OrdinalIgnoreCase))
             return NotFound();
 
         target.Status = body.Status;
@@ -115,15 +125,20 @@ public class SubscriptionsController(
     /// </summary>
     /// <response code="200">Charge outcome with the updated subscription.</response>
     /// <response code="404">SubscriptionEntity not found in the tenant.</response>
+    /// <param name="body">Renewal request: new expiry date and payment reference.</param>
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Renew subscription")]
+    [EndpointDescription("Renews a subscription and sets the new expiry")]
     [HttpPost("{id}/renew")]
     public async Task<IActionResult> Renew(string id, [FromBody] RenewResource body, CancellationToken cancellationToken)
     {
-        var caller = CurrentUser();
+        var institution = CurrentInstitution();
 
         var sub = await queryService.FindByIdAsync(id, cancellationToken);
         if (sub is null)
             return NotFound();
-        if (caller is not null && !string.Equals(sub.Institution, caller.Institution, StringComparison.OrdinalIgnoreCase))
+        if (institution is not null && !string.Equals(sub.Institution, institution, StringComparison.OrdinalIgnoreCase))
             return NotFound();
 
         var result = await commandService.RenewAsync(id, body?.Method ?? string.Empty, cancellationToken);
@@ -136,15 +151,19 @@ public class SubscriptionsController(
     /// </summary>
     /// <response code="200">Charge outcome with the updated subscription.</response>
     /// <response code="404">SubscriptionEntity not found in the tenant.</response>
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Toggle auto-charge")]
+    [EndpointDescription("Toggles automatic monthly charging")]
     [HttpPost("{id}/auto-charge")]
     public async Task<IActionResult> AutoCharge(string id, CancellationToken cancellationToken)
     {
-        var caller = CurrentUser();
+        var institution = CurrentInstitution();
 
         var sub = await queryService.FindByIdAsync(id, cancellationToken);
         if (sub is null)
             return NotFound();
-        if (caller is not null && !string.Equals(sub.Institution, caller.Institution, StringComparison.OrdinalIgnoreCase))
+        if (institution is not null && !string.Equals(sub.Institution, institution, StringComparison.OrdinalIgnoreCase))
             return NotFound();
 
         var result = await commandService.AutoChargeAsync(id, cancellationToken);

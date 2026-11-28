@@ -6,14 +6,14 @@ using TriAidPlatform.API.SpecialtyAssignment.Domain.Model.Commands;
 using TriAidPlatform.API.SpecialtyAssignment.Domain.Model.Queries;
 using TriAidPlatform.API.SpecialtyAssignment.Domain.Repositories;
 using TriAidPlatform.API.SpecialtyAssignment.Domain.Services;
-using TriAidPlatform.API.TriageClassification.Domain.Repositories;
+using TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices;
 
 namespace TriAidPlatform.API.SpecialtyAssignment.Application.Internal.CommandServices;
 
 /// <summary>
 /// Application service of the Specialty Assignment use cases: suggestion
-/// from symptom and triage level (US30), referral with queue position
-/// (US31, US37), justified reassignment (US32) and demographic rules.
+/// from symptom and triage level, referral with queue position
+///, justified reassignment and demographic rules.
 /// </summary>
 /// <param name="referralRepository">Repository of the Referral aggregate.</param>
 /// <param name="specialtyRepository">Repository of the Specialty catalog.</param>
@@ -22,7 +22,7 @@ namespace TriAidPlatform.API.SpecialtyAssignment.Application.Internal.CommandSer
 public class SpecialtyAssignmentService(
     IReferralRepository referralRepository,
     ISpecialtyRepository specialtyRepository,
-    IClassificationRepository classificationRepository,
+    ITriageLookup triageLookup,
     IUnitOfWork unitOfWork) : ISpecialtyAssignmentService
 {
     /// <inheritdoc />
@@ -53,8 +53,8 @@ public class SpecialtyAssignmentService(
         if (await referralRepository.FindByEpisodeIdAsync(command.EpisodeId, cancellationToken) is not null)
             return Failure(ESpecialtyError.Conflict, $"Episode with id {command.EpisodeId} is already referred.");
 
-        var classification = await classificationRepository.FindByEpisodeIdAsync(command.EpisodeId, cancellationToken);
-        if (classification is null)
+        var triage = await triageLookup.FindByEpisodeAsync(command.EpisodeId, cancellationToken);
+        if (triage is null)
             return Failure(ESpecialtyError.Conflict,
                 $"Episode with id {command.EpisodeId} must be classified before referral.");
 
@@ -65,14 +65,14 @@ public class SpecialtyAssignmentService(
             return Failure(ESpecialtyError.Conflict,
                 $"Specialty {specialty.Name} is inactive and cannot receive patients.");
 
-        var suggestion = SpecialtyRules.Suggest(symptom, (int)classification.FinalLevel);
+        var suggestion = SpecialtyRules.Suggest(symptom, triage.FinalLevel ?? 0);
         if (suggestion.HasSuggestion &&
             !string.Equals(suggestion.SpecialtyKey, specialty.Key, StringComparison.OrdinalIgnoreCase) &&
             suggestion.Rule == "symptom")
             return Failure(ESpecialtyError.Conflict,
                 $"The clinical rules suggest {suggestion.SpecialtyKey} for the registered symptom.");
 
-        var waiting = await referralRepository.CountWaitingBySpecialtyAsync(command.SpecialtyId, cancellationToken);
+        var waiting = await referralRepository.CountWaitingBySpecialtyAsync(command.SpecialtyId, command.Institution, cancellationToken);
         var referral = new Referral(command, specialty.Room, waiting + 1);
         await referralRepository.AddAsync(referral, cancellationToken);
         await unitOfWork.CompleteAsync(cancellationToken);
@@ -96,7 +96,7 @@ public class SpecialtyAssignmentService(
             return Failure(ESpecialtyError.Conflict,
                 $"Specialty {specialty.Name} is inactive and cannot receive patients.");
 
-        var waiting = await referralRepository.CountWaitingBySpecialtyAsync(command.NewSpecialtyId, cancellationToken);
+        var waiting = await referralRepository.CountWaitingBySpecialtyAsync(command.NewSpecialtyId, referral.Institution, cancellationToken);
         try
         {
             referral.Reassign(command.NewSpecialtyId, specialty.Room, waiting + 1, command.Reason);

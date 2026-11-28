@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
@@ -20,13 +21,22 @@ using TriAidPlatform.API.PatientRegistration.Domain.Repositories;
 using TriAidPlatform.API.PatientRegistration.Domain.Services;
 using TriAidPlatform.API.PatientRegistration.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
 using TriAidPlatform.API.Shared.Application.Internal.SeedService;
-using TriAidPlatform.API.Alerting.Application.Internal.CommandServices;
-using TriAidPlatform.API.Alerting.Application.Internal.QueryServices;
-using TriAidPlatform.API.Alerting.Domain.Repositories;
-using TriAidPlatform.API.Alerting.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
 using TriAidPlatform.API.Devices.Domain.Repositories;
 using TriAidPlatform.API.Devices.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
+using TriAidPlatform.API.Incidents.Application.CommandServices;
+using TriAidPlatform.API.Incidents.Application.Internal.CommandServices;
+using TriAidPlatform.API.Incidents.Application.Internal.QueryServices;
+using TriAidPlatform.API.Incidents.Application.QueryServices;
+using TriAidPlatform.API.Incidents.Domain.Repositories;
+using TriAidPlatform.API.Incidents.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
+using TriAidPlatform.API.Incidents.Infrastructure.Persistence.EntityFrameworkCore.Schema;
+using TriAidPlatform.API.PatientRegistration.Infrastructure.Persistence.EntityFrameworkCore.Schema;
 using TriAidPlatform.API.Shared.Domain.Repositories;
+using System.Globalization;
+using Microsoft.Extensions.Localization;
+using TriAidPlatform.API.Shared.Infrastructure.Email;
+using TriAidPlatform.API.Shared.Infrastructure.Localization;
+using TriAidPlatform.API.Shared.Resources.Messages;
 using TriAidPlatform.API.Shared.Infrastructure.Interfaces.Asp.Configuration;
 using TriAidPlatform.API.Shared.Infrastructure.Interfaces.Asp.Configuration.OpenApi;
 using TriAidPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
@@ -62,13 +72,32 @@ builder.Services.AddScoped<IInstitutionRepository, InstitutionRepository>();
 // Patient Registration bounded context
 builder.Services.AddScoped<IPatientRepository, PatientRepository>();
 builder.Services.AddScoped<IPatientRegistrationService, PatientRegistrationService>();
+builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Domain.Services.IPortalCodeHasher, TriAidPlatform.API.PatientRegistration.Infrastructure.Hashing.BCryptPortalCodeHasher>();
+// Context boundaries: each context answers the others through the ports they declare.
+builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Application.OutboundServices.IReferralCloser, TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices.ReferralCloser>();
+builder.Services.AddScoped<TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices.IAdmissionLookup, TriAidPlatform.API.PatientRegistration.Application.OutboundServices.AdmissionLookup>();
+builder.Services.AddScoped<TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices.ITriageLookup, TriAidPlatform.API.TriageClassification.Application.OutboundServices.TriageLookup>();
+// Patient portal read model: the lookups are implemented by the contexts that own the data.
+builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Application.OutboundServices.IClassificationLookup, TriAidPlatform.API.TriageClassification.Application.OutboundServices.ClassificationLookup>();
+builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Application.OutboundServices.IReferralLookup, TriAidPlatform.API.SpecialtyAssignment.Application.OutboundServices.ReferralLookup>();
+builder.Services.AddScoped<TriAidPlatform.API.PatientRegistration.Application.Internal.IPortalOverviewService, TriAidPlatform.API.PatientRegistration.Application.Internal.PortalOverviewService>();
+builder.Services.AddScoped<TriAidPlatform.API.Iam.Application.Internal.OutboundServices.IPatientDirectory, TriAidPlatform.API.PatientRegistration.Application.Internal.OutboundServices.PatientDirectory>();
+builder.Services.AddScoped<TriAidPlatform.API.Iam.Application.Internal.CommandServices.IPatientSignInService, TriAidPlatform.API.Iam.Application.Internal.CommandServices.PatientSignInService>();
 builder.Services.AddScoped<ITriageEpisodeRepository, TriageEpisodeRepository>();
 builder.Services.AddScoped<ITriageEpisodeService, TriageEpisodeService>();
 
-// Alerting bounded context
-builder.Services.AddScoped<IAlertRepository, AlertRepository>();
-builder.Services.AddScoped<AlertCommandService>();
-builder.Services.AddScoped<AlertQueryService>();
+// Localized API messages (en base, es) following the request culture
+builder.Services.AddLocalization(options => options.ResourcesPath = "");   // the marker type lives next to its .resx
+builder.Services.AddSingleton<IStringLocalizer<ApiMessages>, StringLocalizer<ApiMessages>>();
+builder.Services.AddSingleton<IApiMessages, ApiMessagesAccessor>();
+
+// Transactional e-mail (Resend)
+builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>();
+
+// Incident bounded context
+builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
+builder.Services.AddScoped<IIncidentCommandService, IncidentCommandService>();
+builder.Services.AddScoped<IIncidentQueryService, IncidentQueryService>();
 
 // Devices bounded context (vital-signs-capture)
 builder.Services.AddScoped<IDeviceRepository, DeviceRepository>();
@@ -79,6 +108,7 @@ builder.Services.Configure<TokenSettings>(builder.Configuration.GetSection("Toke
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IHashingService, HashingService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
+builder.Services.AddSingleton(sp => new TriAidPlatform.API.Shared.Infrastructure.Security.VoucherCodeCipher(sp.GetRequiredService<IOptions<TokenSettings>>().Value.Secret));
 builder.Services.AddScoped<IUserCommandService, UserCommandService>();
 builder.Services.AddScoped<IUserQueryService, UserQueryService>();
 builder.Services.AddScoped<IIamContextFacade, IamContextFacade>();
@@ -129,13 +159,35 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Behind Render's TLS proxy the app only sees http; trust X-Forwarded-* so OpenAPI/Scalar
+// advertise the public https address instead of a mixed-content http one.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+                   | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
+                   | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedHost,
+    // Render's proxy is not on loopback: trust the headers it forwards.
+    KnownNetworks = { },
+    KnownProxies = { }
+});
+
 // OpenAPI and Scalar documentation are exposed in every environment for public access
 app.MapOpenApi();
+// Answer in the client's language: Accept-Language (then ?culture=), English by default.
+var supportedCultures = new[] { "en", "es" };
+app.UseRequestLocalization(options => options
+    .SetDefaultCulture(supportedCultures[0])
+    .AddSupportedCultures(supportedCultures)
+    .AddSupportedUICultures(supportedCultures)
+    .RequestCultureProviders.Insert(0, new Microsoft.AspNetCore.Localization.AcceptLanguageHeaderRequestCultureProvider()));
+
 app.MapScalarApiReference();
 
-// Create the database schema if it does not exist yet
+// Upgrade legacy tables, then create the database schema if it does not exist yet
 using (var scope = app.Services.CreateScope())
 {
+    await IncidentsSchema.UpgradeAsync(scope.ServiceProvider);
+    await RegistrationSchema.UpgradeAsync(scope.ServiceProvider);
     var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     context.Database.EnsureCreated();
 }

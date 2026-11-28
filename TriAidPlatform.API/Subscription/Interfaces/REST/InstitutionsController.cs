@@ -1,3 +1,4 @@
+using TriAidPlatform.API.Shared.Infrastructure.Localization;
 using Microsoft.AspNetCore.Mvc;
 using TriAidPlatform.API.Subscription.Domain.Model;
 using TriAidPlatform.API.Subscription.Domain.Repositories;
@@ -12,9 +13,13 @@ namespace TriAidPlatform.API.Subscription.Interfaces.REST;
  */
 [ApiController]
 [Route("institutions")]
-public class InstitutionsController(IInstitutionRepository repository) : ControllerBase
+public class InstitutionsController(IInstitutionRepository repository,
+    IApiMessages messages) : ControllerBase
 {
     /// <summary>Lists every registered institution.</summary>
+    [ProducesResponseType(typeof(IEnumerable<InstitutionResource>), StatusCodes.Status200OK)]
+    [EndpointSummary("Get all institutions")]
+    [EndpointDescription("Lists the registered institutions")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<InstitutionResource>>> GetAll(CancellationToken cancellationToken)
     {
@@ -23,28 +28,38 @@ public class InstitutionsController(IInstitutionRepository repository) : Control
     }
 
     /// <summary>Gets a single institution by its identifier.</summary>
+    [ProducesResponseType(typeof(InstitutionResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Get an institution by its id")]
+    [EndpointDescription("Returns one institution")]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<InstitutionResource>> GetById(int id, CancellationToken cancellationToken)
     {
         var institution = await repository.FindByIdAsync(id, cancellationToken);
         return institution is null
-            ? NotFound(new { message = $"Institution with id {id} was not found." })
+            ? NotFound(new { message = messages["InstitutionNotFound", id] })
             : Ok(InstitutionResourceFromEntityAssembler.ToResource(institution));
     }
 
     /// <summary>Registers a new contracting institution (US54).</summary>
+    /// <param name="resource">Institution to register: name, admin user and contact e-mail.</param>
+    [ProducesResponseType(typeof(InstitutionResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [EndpointSummary("Create institution")]
+    [EndpointDescription("Registers an institution")]
     [HttpPost]
     public async Task<ActionResult<InstitutionResource>> Create(
         [FromBody] CreateInstitutionResource resource, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(resource.Name))
-            return BadRequest(new { message = "The institution name is required." });
+            return BadRequest(new { message = messages["InstitutionNameRequired"] });
 
         if (await repository.ExistsByRucAsync(resource.Ruc, cancellationToken))
-            return Conflict(new { message = $"An institution with RUC {resource.Ruc} already exists." });
+            return Conflict(new { message = messages["InstitutionRucExists", resource.Ruc] });
 
         if (await repository.FindByNameAsync(resource.Name.Trim(), cancellationToken) is not null)
-            return Conflict(new { message = $"An institution named '{resource.Name}' already exists." });
+            return Conflict(new { message = messages["InstitutionNameExists", resource.Name] });
 
         var institution = new Institution
         {

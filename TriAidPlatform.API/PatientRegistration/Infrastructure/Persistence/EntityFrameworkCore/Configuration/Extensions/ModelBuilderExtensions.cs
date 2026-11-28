@@ -18,8 +18,9 @@ public static class ModelBuilderExtensions
         builder.Entity<Patient>().ToTable("patients");
         builder.Entity<Patient>().HasKey(p => p.Id);
         builder.Entity<Patient>().Property(p => p.Id).IsRequired().ValueGeneratedOnAdd();
+        builder.Entity<Patient>().Property(p => p.Institution).HasMaxLength(150);
         builder.Entity<Patient>().Property(p => p.Dni).HasMaxLength(12);
-        builder.Entity<Patient>().HasIndex(p => p.Dni).IsUnique();
+        builder.Entity<Patient>().HasIndex(p => new { p.Institution, p.Dni }).IsUnique().HasFilter("[Dni] IS NOT NULL");
         builder.Entity<Patient>().Property(p => p.FirstName).IsRequired().HasMaxLength(80);
         builder.Entity<Patient>().Property(p => p.LastName).IsRequired().HasMaxLength(80);
         builder.Entity<Patient>().Property(p => p.BirthDate).IsRequired();
@@ -29,9 +30,13 @@ public static class ModelBuilderExtensions
         builder.Entity<Patient>().Property(p => p.IsTemporary).IsRequired();
         builder.Entity<Patient>().Property(p => p.TemporaryCode).HasMaxLength(12);
         builder.Entity<Patient>().HasIndex(p => p.TemporaryCode).IsUnique();
+        builder.Entity<Patient>().Property(p => p.Email).HasMaxLength(160);
+        builder.Entity<Patient>().HasIndex(p => new { p.Institution, p.Email }).IsUnique().HasFilter("[Email] IS NOT NULL");
+        builder.Entity<Patient>().Property(p => p.PortalPasswordHash).HasMaxLength(100);
 
         builder.Entity<TriageEpisode>().ToTable("triage_episodes");
         builder.Entity<TriageEpisode>().HasKey(e => e.Id);
+        builder.Entity<TriageEpisode>().Property(e => e.Institution).HasMaxLength(150);
         builder.Entity<TriageEpisode>().Property(e => e.Id).IsRequired().ValueGeneratedOnAdd();
         builder.Entity<TriageEpisode>().Property(e => e.PatientId).IsRequired();
         builder.Entity<TriageEpisode>().Property(e => e.ArrivalTime).IsRequired();

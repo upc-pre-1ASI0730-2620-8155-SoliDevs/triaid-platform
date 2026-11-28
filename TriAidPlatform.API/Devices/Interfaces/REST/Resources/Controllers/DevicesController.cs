@@ -24,6 +24,10 @@ public class DevicesController(
     /// <param name="resource">Device record sent by the frontend.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The created device with its identifier, or 400 when the record is not valid.</returns>
+    [ProducesResponseType(typeof(DeviceResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [EndpointSummary("Create device")]
+    [EndpointDescription("Registers a clinical device so it can be linked to an episode")]
     [HttpPost]
     public async Task<ActionResult<DeviceResource>> CreateDevice(
         [FromBody] CreateDeviceResource resource,
@@ -51,6 +55,10 @@ public class DevicesController(
     /// <param name="id">Identifier of the device.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The device, or 404 when it does not exist.</returns>
+    [ProducesResponseType(typeof(DeviceResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Get a device by its id")]
+    [EndpointDescription("Returns one device of the catalog")]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<DeviceResource>> GetDeviceById(int id, CancellationToken cancellationToken)
     {
@@ -65,6 +73,9 @@ public class DevicesController(
     /// </summary>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The device inventory.</returns>
+    [ProducesResponseType(typeof(IEnumerable<DeviceResource>), StatusCodes.Status200OK)]
+    [EndpointSummary("Get all devices")]
+    [EndpointDescription("Lists every registered device")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<DeviceResource>>> GetAllDevices(CancellationToken cancellationToken)
     {
@@ -81,6 +92,11 @@ public class DevicesController(
     /// <param name="resource">Full device record.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The updated device, or 404 when it does not exist.</returns>
+    [ProducesResponseType(typeof(DeviceResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Update device")]
+    [EndpointDescription("Updates the name, type or status of a device")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<DeviceResource>> UpdateDevice(
         int id,
@@ -112,6 +128,10 @@ public class DevicesController(
     /// <param name="id">Identifier of the device.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The removed device, or 404 when it does not exist.</returns>
+    [ProducesResponseType(typeof(DeviceResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Delete device")]
+    [EndpointDescription("Removes a device from the catalog")]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult<DeviceResource>> DeleteDevice(int id, CancellationToken cancellationToken)
     {

@@ -1,4 +1,6 @@
+using TriAidPlatform.API.Shared.Infrastructure.Localization;
 using Microsoft.AspNetCore.Mvc;
+using TriAidPlatform.API.Shared.Infrastructure.Interfaces.Asp;
 using TriAidPlatform.API.Shared.Domain.Repositories;
 using TriAidPlatform.API.TriageClassification.Application.Internal.CommandServices;
 using TriAidPlatform.API.TriageClassification.Application.Internal.QueryServices;
@@ -30,13 +32,17 @@ public class ClassificationsController(
     IClassificationService classificationService,
     ClassificationQueryService queryService,
     IClassificationRepository classificationRepository,
-    IUnitOfWork unitOfWork) : ControllerBase
+    IUnitOfWork unitOfWork,
+    IApiMessages messages) : ControllerBase
 {
     /// <summary>Records the NT-158 suggestion for an episode (US19).</summary>
     /// <param name="episodeId">Identifier of the episode.</param>
     /// <param name="resource">Vital signs captured for the episode.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The created classification with the suggested level.</returns>
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status201Created)]
+    [EndpointSummary("Suggest classification")]
+    [EndpointDescription("Computes the NT-158 level from the vital signs")]
     [HttpPost("episode/{episodeId}")]
     public async Task<ActionResult<ClassificationResource>> Suggest(string episodeId,
         [FromBody] SuggestClassificationResource resource, CancellationToken cancellationToken)
@@ -53,6 +59,9 @@ public class ClassificationsController(
     /// <param name="classificationId">Identifier of the classification.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The confirmed classification.</returns>
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status201Created)]
+    [EndpointSummary("Confirm classification")]
+    [EndpointDescription("Confirms the suggested level")]
     [HttpPost("{classificationId:int}/confirm")]
     public async Task<ActionResult<ClassificationResource>> Confirm(int classificationId,
         CancellationToken cancellationToken)
@@ -68,12 +77,16 @@ public class ClassificationsController(
     /// <param name="resource">New level and justification.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The modified classification.</returns>
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [EndpointSummary("Modify classification")]
+    [EndpointDescription("Overrides the level with a justification")]
     [HttpPost("{classificationId:int}/modify")]
     public async Task<ActionResult<ClassificationResource>> Modify(int classificationId,
         [FromBody] ModifyClassificationResource resource, CancellationToken cancellationToken)
     {
         if (!Enum.IsDefined(typeof(ETriageLevel), resource.NewLevel))
-            return BadRequest(new { message = "The triage level must be between 1 and 5." });
+            return BadRequest(new { message = messages["InvalidTriageLevel"] });
         var command = new ModifyClassificationCommand(
             classificationId, (ETriageLevel)resource.NewLevel, resource.Justification);
         var result = await classificationService.ModifyAsync(
@@ -87,13 +100,17 @@ public class ClassificationsController(
     /// <param name="episodeId">Identifier of the episode.</param>
     /// <param name="cancellationToken">Token to observe for cancellation.</param>
     /// <returns>The classification, or 404 when the episode is not classified.</returns>
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Get classification by episode id")]
+    [EndpointDescription("Returns the classification of an episode")]
     [HttpGet("episode/{episodeId}")]
     public async Task<ActionResult<ClassificationResource>> GetByEpisode(string episodeId,
         CancellationToken cancellationToken)
     {
         var classification = await queryService.GetByEpisodeAsync(episodeId, cancellationToken);
         return classification is null
-            ? NotFound(new { message = $"Episode with id {episodeId} is not classified yet." })
+            ? NotFound(new { message = messages["EpisodeNotClassified", episodeId] })
             : Ok(ClassificationResourceFromEntityAssembler.ToResourceFromEntity(classification));
     }
 
@@ -108,14 +125,18 @@ public class ClassificationsController(
      * <response code="200">Classification found</response>
      * <response code="404">Episode is not classified yet</response>
      */
+    [ProducesResponseType(typeof(IEnumerable<ClassificationResource>), StatusCodes.Status200OK)]
+    [EndpointSummary("Get all classifications")]
+    [EndpointDescription("Lists classifications, optionally filtered by episode")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ClassificationResource>>> GetByEpisodeQuery(
         [FromQuery(Name = "episodeId")] string? episodeId, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(episodeId))
         {
+            var tenant = HttpContext.StaffInstitution();
             var all = await classificationRepository.ListAsync(cancellationToken);
-            return Ok(all.Select(ClassificationResourceFromEntityAssembler.ToResourceFromEntity));
+            return Ok(all.Where(c => tenant is null || c.Institution == tenant).Select(ClassificationResourceFromEntityAssembler.ToResourceFromEntity));
         }
         var single = await GetByEpisode(episodeId, cancellationToken);
         if (single.Result is not null) return new ActionResult<IEnumerable<ClassificationResource>>(single.Result);
@@ -134,12 +155,16 @@ public class ClassificationsController(
      * <response code="200">Classification created.</response>
      * <response code="409">Episode already classified.</response>
      */
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [EndpointSummary("Create classification")]
+    [EndpointDescription("Creates a classification record directly")]
     [HttpPost]
     public async Task<ActionResult<ClassificationResource>> CreateRecord(
         [FromBody] SaveClassificationResource resource, CancellationToken cancellationToken)
     {
         if (await classificationRepository.FindByEpisodeIdAsync(resource.EpisodeId, cancellationToken) is not null)
-            return Conflict(new { message = $"Episode with id {resource.EpisodeId} is already classified." });
+            return Conflict(new { message = messages["EpisodeAlreadyClassified", resource.EpisodeId] });
 
         var classification = new Classification(new SuggestClassificationCommand(
                 resource.EpisodeId,
@@ -168,13 +193,17 @@ public class ClassificationsController(
      * <response code="200">Classification updated.</response>
      * <response code="404">Classification not found.</response>
      */
+    [ProducesResponseType(typeof(ClassificationResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [EndpointSummary("Update classification")]
+    [EndpointDescription("Updates a classification record")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<ClassificationResource>> UpdateRecord(int id,
         [FromBody] SaveClassificationResource resource, CancellationToken cancellationToken)
     {
         var classification = await classificationRepository.FindByIdAsync(id, cancellationToken);
         if (classification is null)
-            return NotFound(new { message = $"Classification with id {id} was not found." });
+            return NotFound(new { message = messages["ClassificationNotFound", id] });
 
         classification.ApplyRecord(
             ClassificationResourceFromEntityAssembler.FromLevelKey(resource.SuggestedLevel),
@@ -188,8 +217,8 @@ public class ClassificationsController(
 
     private ActionResult<ClassificationResource> ToErrorResponse(ClassificationError error) => error.Type switch
     {
-        EClassificationError.NotFound => NotFound(new { message = error.Message }),
-        EClassificationError.Conflict => Conflict(new { message = error.Message }),
-        _ => BadRequest(new { message = error.Message })
+        EClassificationError.NotFound => NotFound(new { message = (messages.Find("Classification", error.Type) ?? error.Message) }),
+        EClassificationError.Conflict => Conflict(new { message = (messages.Find("Classification", error.Type) ?? error.Message) }),
+        _ => BadRequest(new { message = (messages.Find("Classification", error.Type) ?? error.Message) })
     };
 }
