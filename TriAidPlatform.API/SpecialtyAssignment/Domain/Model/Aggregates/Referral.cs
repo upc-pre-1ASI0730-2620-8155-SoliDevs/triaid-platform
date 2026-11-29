@@ -79,6 +79,13 @@ public class Referral : IAuditableEntity
     /// <param name="queuePosition">Position of the patient in the new queue.</param>
     /// <param name="reason">Mandatory written justification.</param>
     /// <exception cref="InvalidOperationException">Thrown without justification.</exception>
+    /// <summary>Records why the staff chose a specialty other than the suggested one.</summary>
+    public void JustifyOverride(string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) return;
+        ChangeReason = reason.Trim();
+    }
+
     public void Reassign(int newSpecialtyId, string room, int queuePosition, string reason)
     {
         if (string.IsNullOrWhiteSpace(reason))

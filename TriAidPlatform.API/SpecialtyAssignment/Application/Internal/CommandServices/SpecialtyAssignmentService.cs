@@ -65,8 +65,10 @@ public class SpecialtyAssignmentService(
             return Failure(ESpecialtyError.Conflict,
                 $"Specialty {specialty.Name} is inactive and cannot receive patients.");
 
+        // The clinical rule is binding unless the staff justifies a different choice (US32).
+        var justified = !string.IsNullOrWhiteSpace(command.Reason);
         var suggestion = SpecialtyRules.Suggest(symptom, triage.FinalLevel ?? 0);
-        if (suggestion.HasSuggestion &&
+        if (!justified && suggestion.HasSuggestion &&
             !string.Equals(suggestion.SpecialtyKey, specialty.Key, StringComparison.OrdinalIgnoreCase) &&
             suggestion.Rule == "symptom")
             return Failure(ESpecialtyError.Conflict,
@@ -74,6 +76,7 @@ public class SpecialtyAssignmentService(
 
         var waiting = await referralRepository.CountWaitingBySpecialtyAsync(command.SpecialtyId, command.Institution, cancellationToken);
         var referral = new Referral(command, specialty.Room, waiting + 1);
+        referral.JustifyOverride(command.Reason ?? string.Empty);
         await referralRepository.AddAsync(referral, cancellationToken);
         await unitOfWork.CompleteAsync(cancellationToken);
         return new Result<Referral, SpecialtyError>.Success(referral);
