@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+---
+
+## [1.16.0] - 2026-11-29
+
+### Added
+- `POST /specialty-assignment/episode/{id}/refer` accepts an optional `reason`: when the staff justifies choosing a specialty other than the suggested one, the referral is created with that justification instead of answering `409`. Without a reason the clinical rule still applies.
+
 ## [1.15.0] - 2026-11-28
 
 ### Added
