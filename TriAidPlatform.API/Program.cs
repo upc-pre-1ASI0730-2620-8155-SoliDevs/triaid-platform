@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +51,8 @@ using TriAidPlatform.API.Subscription.Application.Internal.QueryServices;
 using TriAidPlatform.API.Subscription.Domain.Repositories;
 using TriAidPlatform.API.Subscription.Domain.Services;
 using TriAidPlatform.API.Subscription.Infrastructure.Gateway.Simulated;
+using TriAidPlatform.API.Devices.Application.OutboundServices;
+using TriAidPlatform.API.PatientRegistration.Application.Internal.OutboundServices;
 using TriAidPlatform.API.Subscription.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
 using TriAidPlatform.API.TriageClassification.Application.Internal.CommandServices;
 using TriAidPlatform.API.TriageClassification.Application.Internal.QueryServices;
@@ -68,6 +70,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Shared bounded context
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IInstitutionRepository, InstitutionRepository>();
+builder.Services.AddScoped<TriAidPlatform.API.Devices.Application.OutboundServices.IEpisodeLookup, TriAidPlatform.API.PatientRegistration.Application.Internal.OutboundServices.EpisodeLookup>();
 
 // Patient Registration bounded context
 builder.Services.AddScoped<IPatientRepository, PatientRepository>();

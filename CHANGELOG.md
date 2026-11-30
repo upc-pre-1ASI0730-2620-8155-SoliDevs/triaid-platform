@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - `PUT /episodes/{id}` only replaces the vital signs, as its documentation now states: the body must be a `vitals` object (any other shape answers `400` instead of being silently ignored), the state changes through the dedicated endpoints, and an episode of another institution answers `404`.
 
+### Fixed
+- `POST /api/v1/auth/register` now also persists the `Institution` entity together with its trial subscription in a single transaction, so `GET /api/v1/institutions` lists every contracting hospital instead of returning an empty catalog.
+- Linking a device to a triage episode validates that the episode exists through the new `IEpisodeLookup` port (answered by Patient Registration), answering `404 episode-not-found` instead of leaving a dangling device-to-episode reference.
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

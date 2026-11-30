@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using TriAidPlatform.API.Devices.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
@@ -12,12 +12,13 @@ using TriAidPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCore.I
 using TriAidPlatform.API.Subscription.Domain.Model;
 using TriAidPlatform.API.Subscription.Domain.Model.Aggregates;
 using SubscriptionEntity = TriAidPlatform.API.Subscription.Domain.Model.Aggregates.Subscription;
+using InstitutionAggregate = TriAidPlatform.API.Subscription.Domain.Model.Institution;
 
 namespace TriAidPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 
 public class AppDbContext(DbContextOptions options) : DbContext(options)
 {
-    public DbSet<Institution> Institutions { get; set; }
+    public DbSet<InstitutionAggregate> Institutions { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<Plan> Plans { get; set; }
     public DbSet<SubscriptionEntity> Subscriptions { get; set; }
