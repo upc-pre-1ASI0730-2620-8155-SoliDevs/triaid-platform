@@ -61,7 +61,6 @@ public class UserCommandService(
 
         var hashedPassword = hashingService.HashPassword(command.Password);
         var user = new User(command.Username, hashedPassword);
-        user.SetPlainPassword(command.Password);
 
         await userRepository.AddAsync(user, cancellationToken);
         await unitOfWork.CompleteAsync(cancellationToken);
@@ -93,7 +92,6 @@ public class UserCommandService(
         var admin = new User(command.Username, hashedPassword)
             .UpdateProfile(command.Names, command.Surnames, command.Email ?? string.Empty)
             .JoinInstitution(command.Institution.Trim(), "Triage Administrator");
-        admin.SetPlainPassword(command.Password);
 
         // Note: the trial subscription is started by the Subscription
         // bounded context, which consumes this event through its ACL.
@@ -135,7 +133,6 @@ public class UserCommandService(
                 string.IsNullOrWhiteSpace(command.Role) ? "Triage Nurse" : command.Role);
         staff.UpdateAssignment(staff.Role, command.Unit ?? string.Empty,
             string.IsNullOrWhiteSpace(command.Shift) ? string.Empty : command.Shift);
-        staff.SetPlainPassword(string.IsNullOrWhiteSpace(command.Password) ? "triaid123" : command.Password);
 
         await userRepository.AddAsync(staff, cancellationToken);
         await unitOfWork.CompleteAsync(cancellationToken);
@@ -170,7 +167,6 @@ public class UserCommandService(
                 string.IsNullOrWhiteSpace(command.Role) ? "Triage Nurse" : command.Role);
         staff.UpdateAssignment(staff.Role, command.Unit ?? string.Empty,
             string.IsNullOrWhiteSpace(command.Shift) ? string.Empty : command.Shift);
-        staff.SetPlainPassword(string.IsNullOrWhiteSpace(command.Password) ? "triaid123" : command.Password);
 
         await userRepository.AddAsync(staff, cancellationToken);
         await unitOfWork.CompleteAsync(cancellationToken);
@@ -216,7 +212,6 @@ public class UserCommandService(
                 command.Shift ?? target.Shift);
 
         if (!string.IsNullOrWhiteSpace(command.Password))
-            target.SetPlainPassword(command.Password);
 
         await unitOfWork.CompleteAsync(cancellationToken);
         return Result<User>.Success(target);
@@ -252,7 +247,6 @@ public class UserCommandService(
             command.Shift ?? target.Shift);
 
         if (!string.IsNullOrWhiteSpace(command.Password))
-            target.SetPlainPassword(command.Password);
 
         await unitOfWork.CompleteAsync(cancellationToken);
         return Result<User>.Success(target);
