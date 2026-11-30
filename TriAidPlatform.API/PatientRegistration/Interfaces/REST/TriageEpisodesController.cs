@@ -94,39 +94,44 @@ public class TriageEpisodesController(
         }
     }
 
-    /// <summary>Moves a waiting episode to triage.</summary>
+    /// <summary>Stores the confirmed vital readings of an episode.</summary>
     /**
      * <summary>
-     *     Applies a full-record episode update from the web client:
-     *     confirmed vital readings and lifecycle flags (ADR-010)
+     *     Replaces the vital signs of an episode with the confirmed readings.
+     *     The state changes through the dedicated endpoints (start-triage, attended, referred).
      * </summary>
      * <param name="episodeId">Identifier of the episode.</param>
-     * <param name="body">Raw episode record sent by the client.</param>
+     * <param name="resource">Vital readings as a JSON object.</param>
      * <param name="cancellationToken">Token to observe for cancellation.</param>
      * <returns>The updated episode.</returns>
      * <response code="200">Episode updated.</response>
+     * <response code="400">The vitals are missing or are not an object.</response>
      * <response code="404">Episode not found.</response>
      */
     [ProducesResponseType(typeof(TriageEpisodeResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [EndpointSummary("Update episode")]
-    [EndpointDescription("Updates the vital signs, state or queue fields of an episode")]
+    [EndpointSummary("Update episode vitals")]
+    [EndpointDescription("Replaces the vital signs of an episode with the confirmed readings")]
     [HttpPut("{episodeId:int}")]
-    public async Task<IActionResult> Update(int episodeId,
-        [FromBody] System.Text.Json.JsonElement body, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateVitals(int episodeId,
+        [FromBody] UpdateEpisodeVitalsResource? resource, CancellationToken cancellationToken)
     {
+        if (resource?.Vitals is not { ValueKind: System.Text.Json.JsonValueKind.Object } vitals)
+            return BadRequest(new { message = "vitals must be a JSON object with the confirmed readings" });
+
+        var tenant = HttpContext.StaffInstitution();
         var episode = await episodeRepository.FindByIdAsync(episodeId, cancellationToken);
-        if (episode is null) return NotFound(new { error = "episode-not-found" });
+        if (episode is null || (tenant is not null && episode.Institution != tenant))
+            return NotFound(new { message = "episode-not-found" });
 
-        if (body.TryGetProperty("vitals", out var vitals) && vitals.ValueKind == System.Text.Json.JsonValueKind.Object)
-            episode.UpdateVitals(vitals.GetRawText());
-
+        episode.UpdateVitals(vitals.GetRawText());
         episodeRepository.Update(episode);
         await unitOfWork.CompleteAsync(cancellationToken);
         return Ok(TriageEpisodeResourceFromEntityAssembler.ToResourceFromEntity(episode));
     }
 
-    [ProducesResponseType(typeof(TriageEpisodeResource), StatusCodes.Status200OK)]
+    /// <summary>Moves a waiting episode to triage.</summary>
     [EndpointSummary("Start triage")]
     [EndpointDescription("Marks that triage started for the episode")]
     [HttpPut("{episodeId:int}/start-triage")]
