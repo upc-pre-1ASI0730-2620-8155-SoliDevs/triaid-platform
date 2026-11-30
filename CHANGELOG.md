@@ -7,21 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
----
+## [2.0.0] - 2026-11-28
 
-## [1.17.0] - 2026-11-30
-
-### Changed
-- `PUT /episodes/{id}` only replaces the vital signs, as its documentation now states: the body must be a `vitals` object (any other shape answers `400` instead of being silently ignored), the state changes through the dedicated endpoints, and an episode of another institution answers `404`.
-
-### Fixed
-- `POST /api/v1/auth/register` now also persists the `Institution` entity together with its trial subscription in a single transaction, so `GET /api/v1/institutions` lists every contracting hospital instead of returning an empty catalog.
-- Linking a device to a triage episode validates that the episode exists through the new `IEpisodeLookup` port (answered by Patient Registration), answering `404 episode-not-found` instead of leaving a dangling device-to-episode reference.
-- Staff credentials are stored only as BCrypt hashes: the plain-text password formerly kept alongside the hash is removed from the `User` aggregate, so no user response exposes it anymore.
-
-## [1.16.0] - 2026-11-29
+Stable release of the Tri-Aid API: the complete emergency triage flow, from admission to the patient portal, for many institutions.
 
 ### Added
+- Patient portal endpoints (`/api/v1/portal/overview`, `/portal/queue`) and patient sign-in (`/api/v1/auth/patient/login`).
+- Sealed QR vouchers: `POST /vouchers/referral/{id}/issue`, `GET /vouchers/verify/{code}`, and delivery by e-mail (`POST /vouchers/referral/{id}/email`) with the QR embedded.
+- Incidents bounded context (renamed from Alerting) with acknowledge and escalation to Trauma Shock.
+- Staff accounts with roles and shifts, institution registration with trial subscription, plans and renewals.
+- Institution isolation: every list, queue and report is scoped to the signed-in institution; DNI and e-mail are unique per institution.
+- Localization of API messages in Spanish and English, selected by the `Accept-Language` header.
+- Every operation documented for Scalar (summary, description, response types) and JWT Bearer security scheme.
+- Project `README.md` and `LICENSE.md`.
+
+### Changed
+- Context mapping through ports: Patient Registration, Triage Classification, Specialty Assignment and IAM exchange flat summaries (`IClassificationLookup`, `IReferralLookup`, `IAdmissionLookup`, `ITriageLookup`, `IReferralCloser`, `IPatientDirectory`); no aggregate crosses a context boundary.
+- Vouchers are auditable (`CreatedAt` / `UpdatedAt`); classification state `Assigned` lets the staff accept the suggestion before confirming.
+- Referrals carry the institution of the signed-in staff member; the Institutional plan is no longer offered.
+
+### Fixed
+- Behind Render's TLS proxy the OpenAPI document advertises the public `https` address, so Scalar "Try it out" works from the deployed documentation.
+- Invalid incident transitions answer `409` instead of `500`.
+
+
+### Fixed after the release candidate (30/11)
+- `PUT /episodes/{id}` only replaces the vital signs, as its documentation now states: the body must be a `vitals` object (any other shape answers `400` instead of being silently ignored), the state changes through the dedicated endpoints, and an episode of another institution answers `404`.
 - `POST /specialty-assignment/episode/{id}/refer` accepts an optional `reason`: when the staff justifies choosing a specialty other than the suggested one, the referral is created with that justification instead of answering `409`. Without a reason the clinical rule still applies.
 
 ## [1.15.0] - 2026-11-28
@@ -526,6 +537,7 @@ Stable release of the Tri-Aid API: the complete emergency triage flow, from admi
 - `POST /specialty-assignment/episode/{id}/refer` accepts an optional `reason`: when the staff justifies choosing a specialty other than the suggested one, the referral is created with that justification instead of answering `409`. Without a reason the clinical rule still applies.
 - `POST /api/v1/auth/register` now also persists the `Institution` entity together with its trial subscription in a single transaction, so `GET /api/v1/institutions` lists every contracting hospital instead of returning an empty catalog.
 - Linking a device to a triage episode validates that the episode exists through the new `IEpisodeLookup` port (answered by Patient Registration), answering `404 episode-not-found` instead of leaving a dangling device-to-episode reference.
+- Staff credentials are stored only as BCrypt hashes: the plain-text password formerly kept alongside the hash is removed from the `User` aggregate, so no user response exposes it anymore.
 
 ## [1.15.0] - 2026-11-28
 
