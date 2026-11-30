@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.17.0] - 2026-11-30
+
+### Changed
+- `PUT /episodes/{id}` only replaces the vital signs, as its documentation now states: the body must be a `vitals` object (any other shape answers `400` instead of being silently ignored), the state changes through the dedicated endpoints, and an episode of another institution answers `404`.
+
 ## [1.16.0] - 2026-11-29
 
 ### Added
