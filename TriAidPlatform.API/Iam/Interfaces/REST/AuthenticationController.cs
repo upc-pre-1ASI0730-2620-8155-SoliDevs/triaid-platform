@@ -1,4 +1,4 @@
-using System.Net.Mime;
+﻿using System.Net.Mime;
 using TriAidPlatform.API.Iam.Application.CommandServices;
 using TriAidPlatform.API.Iam.Infrastructure.Pipeline.Middleware.Attributes;
 using TriAidPlatform.API.Iam.Interfaces.Rest.Resources;
@@ -22,7 +22,9 @@ namespace TriAidPlatform.API.Iam.Interfaces.Rest;
 [Route("auth")]
 [Produces(MediaTypeNames.Application.Json)]
 [Tags("Authentication")]
-public class AuthenticationController(IUserCommandService userCommandService) : ControllerBase
+public class AuthenticationController(
+    IUserCommandService userCommandService,
+    TriAidPlatform.API.Subscription.Domain.Services.ISubscriptionCommandService subscriptionCommandService) : ControllerBase
 {
     /**
      * <summary>
@@ -77,12 +79,21 @@ public class AuthenticationController(IUserCommandService userCommandService) : 
     {
         var command = RegisterInstitutionCommandFromResourceAssembler.ToCommandFromResource(resource);
         var result = await userCommandService.Handle(command, cancellationToken);
+        if (!result.IsSuccess)
+            return Conflict(new { error = result.DomainError.Code });
 
-        return result.Match<IActionResult>(
-            onSuccess: userAndToken =>
-                Ok(AuthenticatedUserResourceFromEntityAssembler.ToResourceFromEntity(userAndToken.user,
-                    userAndToken.token)),
-            onFailure: error => Conflict(new { error = error.Code }));
+        // Provision the contracting institution and its trial subscription
+        // through the Subscription bounded context (US54).
+        var trial = await subscriptionCommandService.RegisterInstitutionWithTrialAsync(
+            resource.Institution, resource.PlanId ?? "plan-profesional",
+            resource.CardNumber, cancellationToken);
+
+        return Ok(new
+        {
+            token = result.Value!.token,
+            user = result.Value.user,
+            subscription = trial
+        });
     }
 
     /**

@@ -1,4 +1,7 @@
+using TriAidPlatform.API.Shared.Domain.Repositories;
 using TriAidPlatform.API.Subscription.Domain.Model.Aggregates;
+using InstitutionEntity = TriAidPlatform.API.Subscription.Domain.Model.Institution;
+using TriAidPlatform.API.Shared.Domain.Repositories;
 using TriAidPlatform.API.Subscription.Domain.Repositories;
 using TriAidPlatform.API.Subscription.Domain.Services;
 using TriAidPlatform.API.Subscription.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
@@ -10,8 +13,36 @@ namespace TriAidPlatform.API.Subscription.Application.Internal.CommandServices;
 public class SubscriptionCommandService(
     ISubscriptionRepository subscriptionRepository,
     PlanRepository planRepository,
-    IPaymentGateway paymentGateway) : ISubscriptionCommandService
+    IPaymentGateway paymentGateway,
+    TriAidPlatform.API.Subscription.Domain.Repositories.IInstitutionRepository institutionRepository,
+    IUnitOfWork unitOfWork) : ISubscriptionCommandService
 {
+    /**
+     * <summary>
+     *     Registers the Institution entity together with its trial
+     *     subscription in a single transaction (used by the onboarding
+     *     flow so the contracting hospital appears in GET /institutions).
+     * </summary>
+     */
+    public async Task<TrialResult> RegisterInstitutionWithTrialAsync(string institution, string planId,
+        string? cardNumber, CancellationToken cancellationToken = default)
+    {
+        var name = institution.Trim();
+        var existing = await institutionRepository.FindByNameAsync(name, cancellationToken);
+        if (existing is null)
+        {
+            await institutionRepository.AddAsync(new Domain.Model.Institution
+            {
+                Name = name,
+                Active = true
+            }, cancellationToken);
+        }
+
+        var trial = await StartTrialAsync(name, planId, cardNumber, cancellationToken);
+        await unitOfWork.CompleteAsync(cancellationToken);
+        return trial;
+    }
+
     private const int TrialDays = 14;
 
     /// <inheritdoc />
