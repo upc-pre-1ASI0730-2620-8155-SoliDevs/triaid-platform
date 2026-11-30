@@ -1,4 +1,4 @@
-using TriAidPlatform.API.Iam.Domain.Model.Aggregates;
+﻿using TriAidPlatform.API.Iam.Domain.Model.Aggregates;
 
 namespace TriAidPlatform.API.Iam.Interfaces.Rest.Resources;
 
@@ -19,8 +19,7 @@ public record UserResource(
     string Role,
     string Unit,
     string Shift,
-    string Institution,
-    string Password);
+    string Institution);
 
 /**
  * <summary>

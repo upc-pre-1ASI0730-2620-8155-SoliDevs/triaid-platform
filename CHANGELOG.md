@@ -537,6 +537,7 @@ Stable release of the Tri-Aid API: the complete emergency triage flow, from admi
 - `POST /specialty-assignment/episode/{id}/refer` accepts an optional `reason`: when the staff justifies choosing a specialty other than the suggested one, the referral is created with that justification instead of answering `409`. Without a reason the clinical rule still applies.
 - `POST /api/v1/auth/register` now also persists the `Institution` entity together with its trial subscription in a single transaction, so `GET /api/v1/institutions` lists every contracting hospital instead of returning an empty catalog.
 - Linking a device to a triage episode validates that the episode exists through the new `IEpisodeLookup` port (answered by Patient Registration), answering `404 episode-not-found` instead of leaving a dangling device-to-episode reference.
+- Staff credentials are stored only as BCrypt hashes: the plain-text password formerly kept alongside the hash is removed from the `User` aggregate, so no user response exposes it anymore.
 
 ## [1.15.0] - 2026-11-28
 

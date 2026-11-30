@@ -1,4 +1,4 @@
-using TriAidPlatform.API.Iam.Domain.Model.Aggregates;
+﻿using TriAidPlatform.API.Iam.Domain.Model.Aggregates;
 using TriAidPlatform.API.Iam.Domain.Model.Commands;
 using TriAidPlatform.API.Iam.Domain.Model.Queries;
 using TriAidPlatform.API.Iam.Interfaces.Rest.Resources;
@@ -120,8 +120,7 @@ public static class UserResourceFromEntityAssembler
      */
     public static UserResource ToResourceFromEntity(User entity) =>
         new(entity.Id, entity.Username, entity.Names, entity.Surnames,
-            entity.Email, entity.Role, entity.Unit, entity.Shift, entity.Institution,
-            entity.Password);
+            entity.Email, entity.Role, entity.Unit, entity.Shift, entity.Institution);
 }
 
 /**
