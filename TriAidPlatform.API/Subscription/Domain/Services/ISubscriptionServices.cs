@@ -22,6 +22,16 @@ public record TrialResult(string Id, string Institution, string PlanId, string S
 /// </summary>
 public interface ISubscriptionCommandService
 {
+    /**
+     * <summary>
+     *     Registers the Institution entity together with its trial
+     *     subscription in a single transaction (used by the onboarding
+     *     flow so the contracting hospital appears in GET /institutions).
+     * </summary>
+     */
+    Task<TrialResult> RegisterInstitutionWithTrialAsync(string institution, string planId,
+        string? cardNumber, CancellationToken cancellationToken = default);
+
     /// <summary>Starts a 14-day card-required trial for an institution.</summary>
     Task<TrialResult> StartTrialAsync(string institution, string planId, string cardNumber,
         CancellationToken cancellationToken = default);

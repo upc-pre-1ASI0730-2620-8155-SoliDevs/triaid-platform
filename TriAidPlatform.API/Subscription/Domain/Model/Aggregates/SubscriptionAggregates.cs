@@ -1,4 +1,4 @@
-using TriAidPlatform.API.Shared.Domain.Model;
+﻿using TriAidPlatform.API.Shared.Domain.Model;
 
 namespace TriAidPlatform.API.Subscription.Domain.Model.Aggregates;
 
@@ -109,3 +109,4 @@ public class Subscription : IAuditableEntity
     /// <summary>Last update timestamp (auditable).</summary>
     public DateTimeOffset? UpdatedAt { get; set; }
 }
+

@@ -16,7 +16,8 @@ namespace TriAidPlatform.API.Devices.Interfaces.REST.Controllers;
 [Produces(MediaTypeNames.Application.Json)]
 public class DevicesController(
     IDeviceRepository deviceRepository,
-    IUnitOfWork unitOfWork) : ControllerBase
+    IUnitOfWork unitOfWork,
+    TriAidPlatform.API.Devices.Application.OutboundServices.IEpisodeLookup episodeLookup) : ControllerBase
 {
     /// <summary>
     /// Creates a new device.
@@ -105,6 +106,12 @@ public class DevicesController(
     {
         var device = await deviceRepository.FindByIdAsync(id, cancellationToken);
         if (device is null) return NotFound();
+
+        // Validate that the target episode exists before linking (404 instead
+        // of leaving a dangling device-to-episode reference).
+        if (!string.IsNullOrWhiteSpace(resource.LinkedEpisode) &&
+            !await episodeLookup.ExistsByIdAsync(resource.LinkedEpisode, cancellationToken))
+            return NotFound(new { message = "episode-not-found", episodeId = resource.LinkedEpisode });
 
         try
         {
